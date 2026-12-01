@@ -1396,9 +1396,10 @@ window.addEventListener('resize',schedulePreview);
 
 (async()=>{
   setStatus('Carregando o modelo…');
-  try{await loadAssets();state=blankState('reg');renderAll();syncReadMode();setStatus('');
-    /* espera todos os arquivos de código da página terminarem de carregar */
+  try{await loadAssets();
+    /* espera todos os arquivos de código da página terminarem de carregar antes de desenhar */
     if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+    state=blankState('reg');renderAll();syncReadMode();setStatus('');
     initV2();initV2Files();initTurma();await sessRestore();renderChecks()}
   catch(e){console.error(e);setStatus('Não foi possível carregar o modelo. Recarregue a página.',true)}
   if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{DL=null});
