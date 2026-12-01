@@ -272,6 +272,35 @@
     ],
     "status": "Pasta lida: 4 documento(s); 1 arquivo(s) de outro tipo ignorado(s) (leia-me.txt). Confira os dados do aluno."
   },
+  "zipDoColetor": {
+    "turma": true,
+    "alunos": [
+      {
+        "pasta": "DERIRIR METAZU VICARIL",
+        "ensino": "eja",
+        "anos": [
+          "2023",
+          "2023",
+          "2024",
+          "2024"
+        ],
+        "docs": 4,
+        "mae": "Rorinis Bodenil Rolonon"
+      },
+      {
+        "pasta": "TONOCAS TOVITAR VILUNIR",
+        "ensino": "reg",
+        "anos": [
+          "2021",
+          "2022",
+          "2023"
+        ],
+        "docs": 5,
+        "mae": "Mae Ficticia do Coletor"
+      }
+    ],
+    "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 1 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt)."
+  },
   "tipoDoUltimoAno": {
     "regularDepoisEja": "eja | 2021,2023,2024,2024",
     "ejaPrimeiroDepoisRegular": "reg | 2023,2022,2023"

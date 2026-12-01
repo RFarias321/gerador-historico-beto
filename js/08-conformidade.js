@@ -119,3 +119,43 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='mat-pack'){tr
 function initConformidade(){const c=$('#mat-pack');if(c)c.checked=incluirMatricula();
   const _rc=renderChecks;renderChecks=function(){_rc.apply(this,arguments);try{renderConfPol()}catch(e){console.warn(e)}};renderConfPol()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initConformidade,{once:true});else initConformidade();
+
+/* ---------- ZIP e pastas com vários alunos (ex.: o ZIP do Coletor do Conexão) ----------
+   - .zip é aberto aqui mesmo, sem descompactar no computador;
+   - pastas que começam com "_" (ex.: "_Ano 2026 em andamento") são ignoradas;
+   - se a pasta raiz não tem documentos soltos e tem 2 ou mais subpastas, cada subpasta é um aluno: abre como turma. */
+const LIMITE_ZIP=400*1024*1024;
+async function abrirZips(lista){const out=[],erros=[];let total=0;
+  for(const f of lista){if(!/\.zip$/i.test(f.name)){out.push(f);continue}
+    try{const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files)){if(e.dir)continue;const tam=(e._data&&e._data.uncompressedSize)||0;total+=tam;if(total>LIMITE_ZIP)throw new Error('o conteúdo passa de 400 MB');
+      const nome=e.name.split('/').pop();const nf=new File([await e.async('arraybuffer')],nome);nf._caminho=f.name.replace(/\.zip$/i,'')+'/'+e.name;out.push(nf)}}
+    catch(e){erros.push(`${f.name}: ${e.message||e}`)}}
+  return {out,erros}}
+const _cam=f=>String(f._caminho||f.webkitRelativePath||f.name);
+function gruposPorAluno(lista){const partes=lista.map(f=>_cam(f).split('/').slice(0,-1));
+  let raiz=partes[0]||[];for(const p of partes){let i=0;while(i<raiz.length&&i<p.length&&raiz[i]===p[i])i++;raiz=raiz.slice(0,i)}
+  const g=new Map();let soltos=0;lista.forEach((f,i)=>{const k=partes[i][raiz.length];if(k==null)soltos++;const key=k==null?'':k;if(!g.has(key))g.set(key,[]);g.get(key).push(f)});
+  return {soltos,grupos:[...g.entries()].filter(([k])=>k!=='')}}
+async function importarTurmaDePastas(grupos){
+  const ok=await askModal(`<h3>Abrir como turma?</h3><p>Encontrei <b>${grupos.length} pastas de alunos</b>: ${grupos.slice(0,6).map(([k])=>esc_(k)).join(', ')}${grupos.length>6?'…':''}.</p><p>Cada pasta vira um aluno no modo turma. Depois, abra um por um para conferir.</p>`,[{label:'Cancelar',value:false},{label:'Abrir como turma',value:true,primary:true}]);
+  if(!ok){setStatus('Nada foi anexado.');return}
+  if(!TURMA||!TURMA.on){const atual=!isPristine()&&!state.example;TURMA=tmNew();if(atual){const w=tmAddWorkspace(state,files)}}else tmSync();
+  TURMA.cur=null;let n=0;
+  for(const [pasta,lista] of grupos){n++;setStatus(`Turma: lendo a pasta ${n} de ${grupos.length}: ${pasta}…`);
+    const recs=[];for(const f of lista)recs.push({name:f.name,type:f.type,buf:await f.arrayBuffer()});
+    const w=tmAddWorkspace(Object.assign(blankState(TURMA.mode),{example:false}),[]);
+    try{await tmRunIn(w,recs)}catch(e){console.error(e)}if(!w.nome)w.nome=pasta.toUpperCase()}
+  TURMA.started=true;TURMA.escolhendo=false;tmBlank();renderFiles();renderAll();tmRender();tmSave();
+  setStatus(`Turma: ${grupos.length} aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir.`)}
+aceitarArquivos=async function(lista,dePasta){
+  const temZip=lista.some(f=>/\.zip$/i.test(f.name));if(temZip)setStatus('Abrindo o ZIP…');
+  const {out,erros}=await abrirZips(lista);if(temZip)dePasta=true;
+  const lixo=f=>/^(\.|~\$)|^(thumbs\.db|desktop\.ini)$/i.test(f.name)||/(^|\/)__MACOSX\//.test(_cam(f));
+  const emAndamento=out.filter(f=>_cam(f).split('/').slice(0,-1).some(p=>p.startsWith('_')));
+  const docs=out.filter(f=>!lixo(f)&&!emAndamento.includes(f)&&EXT_OK.test(f.name)&&!/\.zip$/i.test(f.name));
+  if(dePasta)docs.sort((a,b)=>_cam(a).localeCompare(_cam(b),'pt',{numeric:true}));
+  const fora=out.filter(f=>!lixo(f)&&!emAndamento.includes(f)&&!EXT_OK.test(f.name));
+  const extra=[erros.length?`não consegui abrir: ${erros.join('; ')}`:'',emAndamento.length?`${emAndamento.length} arquivo(s) do ano em andamento ficaram de fora`:'',fora.length?`${fora.length} arquivo(s) de outro tipo ignorado(s) (${fora.slice(0,3).map(f=>f.name).join(', ')}${fora.length>3?'…':''})`:''].filter(Boolean).join('; ');
+  if(!docs.length){setStatus((dePasta?'Nenhum documento na pasta ou no ZIP (PDF, Excel ou foto).':'Nenhum arquivo aceito.')+(extra?' '+extra+'.':''),true);return}
+  if(dePasta){const {soltos,grupos}=gruposPorAluno(docs);if(!soltos&&grupos.length>=2){await importarTurmaDePastas(grupos);if(extra)setStatus($('#status').textContent+' '+extra[0].toUpperCase()+extra.slice(1)+'.');return}}
+  await handleFiles(docs);if(dePasta)setStatus(`Pasta lida: ${docs.length} documento(s)${extra?'; '+extra:''}. Confira os dados do aluno.`)};

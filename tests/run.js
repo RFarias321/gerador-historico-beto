@@ -141,6 +141,18 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         fs.writeFileSync(path.join(sub,'leia-me.txt'),'x');fs.writeFileSync(path.join(sub,'.DS_Store'),'x');
         const x=await newPage(browser);await x.setInputFiles('#pasta',sub);await idle(x);await x.waitForTimeout(800);
         const r=await x.evaluate(()=>({arquivos:files.map(f=>f.name),ataLigada:files.some(f=>f.arf&&f.arfDone),anos:state.periods.map(p=>p.ano),status:document.querySelector('#status').textContent}));fs.rmSync(dir,{recursive:true,force:true});return r})();
+      res.zipDoColetor=await (async()=>{const x=await newPage(browser);
+        const arq={};for(const f of ['FIA_2021.xlsx','FIA_2022.xlsx','FIA_2023.xlsx','ARF_2023.xlsx','eja_1.xlsx','eja_2.xlsx','eja_3.xlsx','eja_4.xlsx'])arq[f]=fs.readFileSync(fx(f)).toString('base64');
+        await x.evaluate(async a=>{const z=new JSZip();const r='Documentos historicos CEOT/';const b=n=>Uint8Array.from(atob(a[n]),c=>c.charCodeAt(0));
+          z.file(r+'LEIA-ME.txt','lista do que entrou e do que faltou');
+          for(const n of ['FIA_2021.xlsx','FIA_2022.xlsx','FIA_2023.xlsx','ARF_2023.xlsx'])z.file(r+'ALUNO REGULAR FICTICIO/'+n,b(n));
+          z.file(r+'ALUNO REGULAR FICTICIO/aluno.json',JSON.stringify({app:'coletor-conexao',versao:1,aluno:{mae:'MAE FICTICIA DO COLETOR',identidade:'111222333',orgao:'DETRAN/RJ'}}));
+          for(const n of ['eja_1.xlsx','eja_2.xlsx','eja_3.xlsx','eja_4.xlsx'])z.file(r+'ALUNA EJA FICTICIA/'+n,b(n));
+          z.file(r+'_Ano 2026 em andamento/QUALQUER - FIA 2026.xlsx',b('FIA_2023.xlsx'));
+          const blob=await z.generateAsync({type:'blob'});window.__p=aceitarArquivos([new File([blob],'coletor.zip')],false)},arq);
+        await esperar(x,()=>!!document.querySelector('.mdl [data-mi="1"]'));await x.click('.mdl [data-mi="1"]');
+        await x.evaluate(()=>window.__p);await x.waitForTimeout(500);
+        return x.evaluate(()=>({turma:!!(TURMA&&TURMA.on),alunos:TURMA.alunos.map(w=>({pasta:w.nome,ensino:w.state.mode,anos:w.state.periods.map(p=>p.ano).filter(Boolean),docs:w.files.length,mae:w.state.aluno.mae||''})).sort((a,b)=>a.ensino.localeCompare(b.ensino)),status:document.querySelector('#status').textContent}))})();
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano

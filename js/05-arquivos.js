@@ -35,6 +35,8 @@ async function saveAluno(){if(isPristine()){setStatus('Não há aluno para salva
   const fn=`Aluno_${slug(state.aluno.nome)}.historico.json`;await saveBlob(fn,new Blob([txt],{type:'application/json'}));
   setStatus(`Aluno salvo no arquivo ${fn}, protegido por senha. Para continuar depois, anexe esse arquivo no passo 1 e digite a senha.`)}
 async function openSaved(file){let obj;try{const raw=JSON.parse(await file.text());
+    /* dados do aluno gravados pelo Coletor do Conexão (ficha de matrícula lida como texto) */
+    if(raw&&raw.app==='coletor-conexao'&&raw.aluno){fillAluno(raw.aluno);const e={name:file.name,status:'dados do aluno (Coletor do Conexão) · confira',ok:true,period:null};files.push(e);renderFiles();renderAll();return true}
     if(raw&&raw.app==='gerador-historico-beto'&&raw.cifrado){let txt=null;for(let t=0;t<3&&txt==null;t++){const senha=await pedirSenha(false,t?'Senha errada. Tente de novo.':'');if(!senha){setStatus('Arquivo não aberto.');return true}try{txt=await decifrar(raw,senha)}catch(_){}}
       if(txt==null){setStatus('Senha errada: o arquivo não foi aberto.',true);return true}obj=deserialize(txt)}
     else{obj=deserialize(JSON.stringify(raw));if(obj&&obj.app==='gerador-historico-beto')setStatus('Aviso: este arquivo é de uma versão antiga, sem senha. Salve de novo para protegê-lo.')}}

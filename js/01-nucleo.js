@@ -1335,13 +1335,13 @@ document.addEventListener('click',e=>{
 const drop=$('#drop'),fin=$('#file');
 drop.addEventListener('click',()=>fin.click());
 drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fin.click()}});
-fin.addEventListener('change',()=>{handleFiles([...fin.files]);fin.value=''});
+fin.addEventListener('change',()=>{aceitarArquivos([...fin.files],false);fin.value=''});
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',async e=>{const items=[...(e.dataTransfer.items||[])];const ents=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   if(ents.some(x=>x.isDirectory)){setStatus('Lendo a pasta…');aceitarArquivos(await arquivosDasEntradas(ents),true)}else aceitarArquivos([...e.dataTransfer.files],false)});
 /* pasta arrastada ou escolhida: pega os arquivos de todas as subpastas, ignora os que não são documentos */
-const EXT_OK=/\.(pdf|xlsx|xls|xlsm|csv|jpe?g|png|webp|json)$/i;
+const EXT_OK=/\.(pdf|xlsx|xls|xlsm|csv|jpe?g|png|webp|json|zip)$/i;
 async function arquivosDasEntradas(ents){const out=[];
   const lerDir=d=>new Promise(res=>{const r=d.createReader(),todos=[];const passo=()=>r.readEntries(l=>{if(!l.length)return res(todos);todos.push(...l);passo()},()=>res(todos));passo()});
   const visita=async(en,cam)=>{if(en.isFile){const f=await new Promise(res=>en.file(res,()=>res(null)));if(f){out.push(f);f._caminho=cam+f.name}}else if(en.isDirectory){for(const x of await lerDir(en))await visita(x,cam+en.name+'/')}};
