@@ -1,0 +1,61 @@
+/* Teste do Coletor do Conexão contra um Conexão FALSO (páginas simuladas, dados fictícios).
+   Não acessa o Conexão de verdade. Confere: lista da ata, FIAs por ano (pula fundamental e ano vazio),
+   EJA por semestre, só endereços de relatório, ficha de matrícula sem CPF/endereço, e o ZIP. */
+const fs=require('fs'),path=require('path');
+const HOST='https://conexao.educacao.rj.gov.br';
+const ALUNOS=[{mat:'20210000000001',nome:'ALUNO REGULAR FICTICIO'},{mat:'20220000000002',nome:'ALUNA EJA FICTICIA'}];
+function csvFia(mat,ano,per){
+  if(mat==='20210000000001'&&per==='ANUAL'){
+    if(ano==2021)return 'cab\n"ESCOLA: 33140049 - CE TESTE,ANO:2021,CURSO: MÉDIO,TURMA: 1001,SÉRIE: 1,TURNO: N,PERÍODO: 0,À VISTA DOS RESULTADOS OBTIDOS O(A) ALUNO(A) FOI CONSIDERADO(A): APROVADO"\n"CURSO: DIVERSOS,TURMA: FOCRMAT_2ª_01,SÉRIE: 2"';
+    if(ano==2022)return 'cab\n"ESCOLA: 33140049 - CE TESTE,ANO:2022,CURSO: MÉDIO,TURMA: 2001,SÉRIE: 2,TURNO: N,CONSIDERADO(A): APROVADO"';
+    if(ano==2023)return 'cab\n"ESCOLA: 33140049 - CE TESTE,ANO:2023,CURSO: MÉDIO,TURMA: 3001,SÉRIE: 3,TURNO: N,CONSIDERADO(A): APROVADO"';
+    if(ano==2020)return 'cab\n"ESCOLA: X,ANO:2020,CURSO: FUNDAMENTAL,TURMA: 901,SÉRIE: 9"';}
+  if(mat==='20220000000002'&&ano==2024&&per!=='ANUAL')return `cab\n"ESCOLA: 33140049 - CE TESTE,ANO:2024,CURSO: EJA,TURMA: EJA_GD_${per==='PRIMEIRO'?'III':'IV'}01,SÉRIE: ${per==='PRIMEIRO'?3:4},TURNO: N,CONSIDERADO(A): APROVADO"`;
+  return 'cab\n';}
+const csvAta=()=>'Aluno,Matricula,Situacao\n'+ALUNOS.map(a=>`"${a.nome}",${a.mat},APROVADO`).join('\n');
+function form(report,q){const fia=/Ficha/.test(report);const opt=(id,arr,ch)=>`<select id="${id}" name="${id.replace(/_/g,'$')}"${ch?' onchange="__doPostBack()"':''}>${arr.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select>`;
+  const anos=['&lt;Selecione&gt;',...Array.from({length:12},(_, i)=>String(2015+i))];
+  const campos=fia?`<input id="rptViewer_ctl00_ctl03_txtValue" name="rptViewer$ctl00$ctl03$txtValue" value="">${opt('rptViewer_ctl00_ctl05_ddValue',anos)}${opt('rptViewer_ctl00_ctl07_ddValue',['ANUAL','PRIMEIRO','SEGUNDO'])}`
+    :`${opt('rptViewer_ctl00_ctl03_ddValue',['&lt;Selecione&gt;','METROPOLITANA III'],1)}${opt('rptViewer_ctl00_ctl05_ddValue',['&lt;Selecione&gt;','RIO DE JANEIRO'],1)}${opt('rptViewer_ctl00_ctl07_ddValue',['&lt;Selecione&gt;','CE TESTE'],1)}${opt('rptViewer_ctl00_ctl09_ddValue',anos,1)}${opt('rptViewer_ctl00_ctl11_ddValue',['0','1','2'],1)}${opt('rptViewer_ctl00_ctl13_ddValue',['&lt;Selecione&gt;','1001-186959','2001-186959','3001-186959','EJA_GD_III01-186959','EJA_GD_IV01-186959'])}`;
+  return `<html><body><form method="post" action="./PageViewer.aspx?report=${report}&amp;grp=GESTAO"><input type="hidden" name="__VIEWSTATE" value="x">${campos}<input type="submit" id="rptViewer_ctl00_ctl00" name="rptViewer$ctl00$ctl00" value="View Report"></form></body></html>`}
+module.exports=async function(browser,fx){
+  const pedidos=[];const ctx=await browser.newContext({acceptDownloads:true});const pg=await ctx.newPage();
+  pg.on('dialog',d=>d.accept());
+  await ctx.route(HOST+'/**',async r=>{const u=new URL(r.request().url());pedidos.push(u.pathname);const m=r.request().method();
+    if(/Inicio\.aspx$/.test(u.pathname))return r.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><h1>Conexão (falso)</h1></body></html>'});
+    if(/FichaConfirmacao\.aspx$/.test(u.pathname))return r.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><div>Dados Pessoais</div><div>Nome: ALUNO REGULAR FICTICIO</div><div>Data de Nascimento: 01/02/2005   Sexo: M</div><div>Nacionalidade: BRASILEIRA</div><div>Naturalidade: RIO DE JANEIRO   UF Nascimento: RJ</div><div>Matrícula: 20210000000001</div><div>Nome mãe: MAE FICTICIA</div><div>Nome Pai: PAI FICTICIO</div><div>CPF: 529.982.247-25</div><div>Endereço: RUA FICTICIA 1</div><div>Número do Documento: 123456789   Órgão Emissor: DETRAN/RJ   Data de Expedição: 03/04/2019</div></body></html>'});
+    if(/PageViewer\.aspx$/.test(u.pathname)){const report=u.searchParams.get('report');
+      if(m==='GET')return r.fulfill({contentType:'text/html; charset=utf-8',body:form(report,u)});
+      const fd=new URLSearchParams(r.request().postData()||'');if(fd.get('__EVENTTARGET'))return r.fulfill({contentType:'text/html; charset=utf-8',body:form(report,u)});
+      const anos=['',...Array.from({length:12},(_, i)=>String(2015+i))];
+      const k=/Ficha/.test(report)?['fia',fd.get('rptViewer$ctl00$ctl03$txtValue'),anos[+fd.get('rptViewer$ctl00$ctl05$ddValue')],['ANUAL','PRIMEIRO','SEGUNDO'][+fd.get('rptViewer$ctl00$ctl07$ddValue')]].join('|'):['ata',anos[+fd.get('rptViewer$ctl00$ctl09$ddValue')]].join('|');
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:`<html><body><script>var x={"ExportUrlBase":"\\/ConexaoEducacao\\/Relatorio\\/Reserved.ReportViewerWebControl.axd?ReportSession=abc\\u0026OpType=Export\\u0026K=${encodeURIComponent(k)}\\u0026Format="};</script></body></html>`})}
+    if(/Reserved\.ReportViewerWebControl\.axd$/.test(u.pathname)){const [t,mat,ano,per]=decodeURIComponent(u.searchParams.get('K')).split('|');const f=u.searchParams.get('Format');
+      if(f==='CSV')return r.fulfill({contentType:'text/csv',body:t==='fia'?csvFia(mat,ano,per):csvAta()});
+      if(f==='PDF')return r.fulfill({contentType:'application/pdf',body:'%PDF-1.4 falso'});
+      return r.fulfill({contentType:'application/octet-stream',body:fs.readFileSync(fx('FIA_2021.xlsx'))})}
+    if(/Alunos\.aspx$/.test(u.pathname))return r.fulfill({status:500,body:'o coletor nao pode abrir o cadastro'});
+    return r.fulfill({status:404,body:''})});
+  const codigo=fs.readFileSync(path.join(__dirname,'..','coletor','coletor-conexao.js'),'utf8');
+  await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true;try{indexedDB.deleteDatabase('coletor-historico')}catch(e){}});
+  await pg.addScriptTag({content:codigo});await pg.waitForSelector('#ano');
+  await pg.fill('#ano','2023');await pg.click('#turmas');await pg.waitForSelector('#turma:not([hidden])');
+  const turmas=await pg.$$eval('#turma option',o=>o.map(x=>x.textContent));
+  await pg.click('#carrega');await pg.waitForFunction(()=>true);await pg.waitForSelector('#lista:not([hidden]) input');
+  const lista=await pg.$$eval('#lista label',l=>l.map(x=>x.textContent.trim()));
+  await pg.click('#coletar');await pg.waitForFunction(()=>{const h=document.querySelector('div');return true});
+  for(let i=0;i<400;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t))break;await pg.waitForTimeout(100)}
+  const log=await pg.$eval('#log',e=>e.textContent);
+  // ficha de matrícula: o secretário abre a ficha e clica no favorito de novo
+  await pg.goto(HOST+'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave=MTIz');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForTimeout(500);
+  await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForSelector('#zip');await pg.waitForTimeout(300);
+  const [dl]=await Promise.all([pg.waitForEvent('download'),pg.click('#zip')]);const zp=await dl.path();const buf=fs.readFileSync(zp);
+  const nomes=[];let json=null;
+  { // lê o ZIP gerado (sem compressão): diretório central
+    let e=buf.length-22;while(e>0&&buf.readUInt32LE(e)!==0x06054b50)e--;let p=buf.readUInt32LE(e+16);const n=buf.readUInt16LE(e+10);
+    for(let i=0;i<n;i++){const nl=buf.readUInt16LE(p+28),off=buf.readUInt32LE(p+42),nome=buf.slice(p+46,p+46+nl).toString('utf8');nomes.push(nome);
+      if(/aluno\.json$/.test(nome)){const ln=buf.readUInt16LE(off+26),sz=buf.readUInt32LE(off+18);json=JSON.parse(buf.slice(off+30+ln,off+30+ln+sz).toString('utf8'))}p+=46+nl}}
+  await ctx.close();
+  return {turmas,lista,
+    sóRelatórios:pedidos.every(p=>/\/Relatorio\/|Inicio\.aspx|FichaConfirmacao\.aspx/.test(p)),abriuCadastro:pedidos.some(p=>/Alunos\.aspx/.test(p)),
+    zip:nomes.sort(),ficha:json&&json.aluno,fichaSemCpfEndereco:!!json&&!/529\.982|RUA FICTICIA/.test(JSON.stringify(json)),terminou:/Terminado/.test(log)}};

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coletor do Conexão</title>
+<link rel="stylesheet" href="css/fontes.css">
+<style>
+:root{--bg:#fff;--ink:#0b1f4b;--mute:#5b6585;--line:#dfe3ee;--panel:#f4f6fb;--acc:#1b5fa8;--warn:#fff4e0;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#070f26;--ink:#e8ecf8;--mute:#9aa5c4;--line:#1d2a52;--panel:#0d1a3d;--acc:#7fb0ff;--warn:#33270f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:28px max(5vw,16px) 60px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px}h2{font-size:21px;margin:30px 0 8px}
+.lead{color:var(--mute);margin:0 0 18px}
+.fav{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;border-radius:10px;text-decoration:none;cursor:grab;font-size:17px}
+.box{background:var(--panel);border-radius:12px;padding:14px 18px;margin:14px 0}.warn{background:var(--warn)}
+ol li,ul li{margin:6px 0}button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+code{background:var(--panel);padding:1px 5px;border-radius:4px}a{color:var(--acc)}small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html">← Voltar ao Gerador de Histórico</a></p>
+<h1>Coletor do Conexão</h1>
+<p class="lead">Baixa do Conexão Educação as FIAs e as atas de uma turma inteira, em Excel e PDF, e entrega um ZIP com uma pasta por aluno, pronto para arrastar no gerador. Roda na aba do Conexão, depois que você entra com a sua senha.</p>
+
+<h2>1. Instalar (uma vez só)</h2>
+<p>Mostre a barra de favoritos do Chrome (<code>Ctrl+Shift+B</code>) e <b>arraste este botão até ela</b>:</p>
+<p><a class="fav" id="fav" href="#" draggable="true">Coletor do Conexão</a> <small id="fav-info">carregando…</small></p>
+<div class="box"><b>Se o favorito não funcionar</b>, use o console: no Conexão, aperte <code>F12</code>, abra a aba <b>Console</b>, cole o código e aperte Enter. Na primeira vez, o Chrome pede para digitar <code>permitir colar</code>.<br><button type="button" id="copiar">Copiar o código</button> <small id="copiar-info"></small></div>
+
+<h2>2. Usar</h2>
+<ol>
+  <li>Entre no Conexão normalmente (usuário, senha e o código da imagem).</li>
+  <li>Clique no favorito <b>Coletor do Conexão</b>. Abre um painel no canto da página.</li>
+  <li>Escolha o <b>ano</b> e o <b>período</b>, clique em <b>Listar turmas</b>, escolha a turma e clique em <b>Carregar alunos da ata</b>. Ou cole as matrículas, uma por linha.</li>
+  <li>Desmarque quem não precisa e clique em <b>Coletar FIAs e atas</b>. Ele vai sozinho, um relatório por vez. Pode deixar a aba aberta e fazer outra coisa. O botão <b>Parar</b> interrompe.</li>
+  <li><b>Ficha de matrícula</b> (opcional): abra a ficha de cada aluno no Conexão (<i>Imprimir Matrícula</i>) e clique no favorito nessa página. Ele guarda só nome, nascimento, nacionalidade, naturalidade, filiação e documento de identidade.</li>
+  <li>Volte ao painel e clique em <b>Baixar ZIP</b>. Arraste o ZIP no passo 1 do gerador: cada pasta vira um aluno no modo turma.</li>
+  <li>Clique em <b>Apagar pacote</b> no painel e apague o ZIP de Downloads quando terminar.</li>
+</ol>
+
+<h2>Segurança</h2>
+<ul>
+  <li><b>Só leitura:</b> o coletor só abre as páginas de relatório (FIA e ata). Ele se recusa a abrir qualquer outra página e nunca toca no cadastro de alunos.</li>
+  <li><b>Devagar:</b> um pedido por vez, com pausa de 1,5 segundo entre eles, e botão Parar.</li>
+  <li><b>Nada sai do computador:</b> os arquivos vão do Conexão direto para este navegador. Não há IA, não há servidor nosso, a senha não é vista nem guardada.</li>
+  <li><b>Código aberto:</b> o código está no repositório do gerador (<code>coletor/coletor-conexao.js</code>), com número de versão.</li>
+</ul>
+<div class="box warn"><b>Atenção:</b> o acesso ao Conexão é pessoal. Use o coletor só com o seu login e só para documentos que a secretaria precisa. Não use assistentes de IA no navegador com dados de alunos. O ZIP tem dados pessoais: guarde em pasta de acesso restrito.</div>
+<div class="box"><b>Limites desta versão:</b> anos já fechados (o ano em andamento não entra); atas só da própria escola (de outra escola, o LEIA-ME avisa); testado com um Conexão simulado. Se algo falhar, anote a mensagem do painel, sem dados de alunos, e relate.</div>
+</main>
+<script src="js/coletor-pagina.js"></script>
+</body>
+</html>

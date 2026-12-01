@@ -301,6 +301,59 @@
     ],
     "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 1 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt)."
   },
+  "coletor": {
+    "turmas": [
+      "1001-186959",
+      "2001-186959",
+      "3001-186959",
+      "EJA_GD_III01-186959",
+      "EJA_GD_IV01-186959"
+    ],
+    "lista": [
+      "ALUNO REGULAR FICTICIO 20210000000001",
+      "ALUNA EJA FICTICIA 20220000000002"
+    ],
+    "sóRelatórios": true,
+    "abriuCadastro": false,
+    "zip": [
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.pdf",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.xlsx",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 2º semestre - turma EJA_GD_IV01.pdf",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 2º semestre - turma EJA_GD_IV01.xlsx",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 1º semestre - 3ª série - turma EJA_GD_III01.pdf",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 1º semestre - 3ª série - turma EJA_GD_III01.xlsx",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.pdf",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2022 - turma 2001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2022 - turma 2001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2023 - turma 3001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2023 - turma 3001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2021 - 1ª série - turma 1001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2021 - 1ª série - turma 1001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2022 - 2ª série - turma 2001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2022 - 2ª série - turma 2001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.pdf",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.xlsx",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/aluno.json",
+      "Documentos historicos/LEIA-ME.txt"
+    ],
+    "ficha": {
+      "nome": "ALUNO REGULAR FICTICIO",
+      "nascimento": "01/02/2005",
+      "nacionalidade": "BRASILEIRA",
+      "naturalidade": "RIO DE JANEIRO",
+      "matricula": "20210000000001",
+      "mae": "MAE FICTICIA",
+      "pai": "PAI FICTICIO",
+      "identidade": "123456789",
+      "orgao": "DETRAN/RJ",
+      "expedicao": "03/04/2019"
+    },
+    "fichaSemCpfEndereco": true,
+    "terminou": true
+  },
   "tipoDoUltimoAno": {
     "regularDepoisEja": "eja | 2021,2023,2024,2024",
     "ejaPrimeiroDepoisRegular": "reg | 2023,2022,2023"

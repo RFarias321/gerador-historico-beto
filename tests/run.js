@@ -153,6 +153,7 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         await esperar(x,()=>!!document.querySelector('.mdl [data-mi="1"]'));await x.click('.mdl [data-mi="1"]');
         await x.evaluate(()=>window.__p);await x.waitForTimeout(500);
         return x.evaluate(()=>({turma:!!(TURMA&&TURMA.on),alunos:TURMA.alunos.map(w=>({pasta:w.nome,ensino:w.state.mode,anos:w.state.periods.map(p=>p.ano).filter(Boolean),docs:w.files.length,mae:w.state.aluno.mae||''})).sort((a,b)=>a.ensino.localeCompare(b.ensino)),status:document.querySelector('#status').textContent}))})();
+      if(!SMOKE)res.coletor=await require('./coletor-teste.js')(browser,fx);
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano

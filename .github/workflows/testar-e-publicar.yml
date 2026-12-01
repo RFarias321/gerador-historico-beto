@@ -61,7 +61,7 @@ jobs:
       - name: Montar o site (sem testes nem ferramentas)
         run: |
           mkdir _site
-          cp -r index.html tutorial.html tutorial ocr css js lib fontes pdf.worker.min.js .nojekyll _site/
+          cp -r index.html tutorial.html coletor.html coletor tutorial ocr css js lib fontes pdf.worker.min.js .nojekyll _site/
           cp *.ttf *.txt spec_*.json _site/
           cp manifest.webmanifest sw.js _site/ 2>/dev/null || true
           cp -r icones _site/ 2>/dev/null || true
