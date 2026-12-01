@@ -1337,7 +1337,21 @@ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 fin.addEventListener('change',()=>{handleFiles([...fin.files]);fin.value=''});
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
+drop.addEventListener('drop',async e=>{const items=[...(e.dataTransfer.items||[])];const ents=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(ents.some(x=>x.isDirectory)){setStatus('Lendo a pasta…');aceitarArquivos(await arquivosDasEntradas(ents),true)}else aceitarArquivos([...e.dataTransfer.files],false)});
+/* pasta arrastada ou escolhida: pega os arquivos de todas as subpastas, ignora os que não são documentos */
+const EXT_OK=/\.(pdf|xlsx|xls|xlsm|csv|jpe?g|png|webp|json)$/i;
+async function arquivosDasEntradas(ents){const out=[];
+  const lerDir=d=>new Promise(res=>{const r=d.createReader(),todos=[];const passo=()=>r.readEntries(l=>{if(!l.length)return res(todos);todos.push(...l);passo()},()=>res(todos));passo()});
+  const visita=async(en,cam)=>{if(en.isFile){const f=await new Promise(res=>en.file(res,()=>res(null)));if(f){out.push(f);f._caminho=cam+f.name}}else if(en.isDirectory){for(const x of await lerDir(en))await visita(x,cam+en.name+'/')}};
+  for(const en of ents)await visita(en,'');return out}
+function aceitarArquivos(lista,dePasta){const lixo=f=>/^(\.|~\$)|^(thumbs\.db|desktop\.ini)$/i.test(f.name);
+  const ok=lista.filter(f=>!lixo(f)&&EXT_OK.test(f.name)).sort((a,b)=>String(a._caminho||a.webkitRelativePath||a.name).localeCompare(String(b._caminho||b.webkitRelativePath||b.name),'pt',{numeric:true}));
+  const fora=lista.filter(f=>!lixo(f)&&!EXT_OK.test(f.name));
+  if(!ok.length){setStatus(dePasta?'Nenhum documento na pasta (PDF, Excel ou foto).':'Nenhum arquivo aceito.',true);return}
+  handleFiles(ok).then(()=>{if(dePasta)setStatus(`Pasta lida: ${ok.length} documento(s)${fora.length?`; ${fora.length} arquivo(s) de outro tipo ignorado(s) (${fora.slice(0,3).map(f=>f.name).join(', ')}${fora.length>3?'…':''})`:''}. Confira os dados do aluno.`)})}
+{const fp=document.getElementById('pasta');if(fp)fp.addEventListener('change',()=>{aceitarArquivos([...fp.files],true);fp.value=''})}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='btn-pasta'){e.preventDefault();e.stopPropagation();document.getElementById('pasta').click()}});
 
 async function printHistorico(){
   if(!READY)return;

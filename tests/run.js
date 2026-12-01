@@ -139,6 +139,11 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         const regras=await x.evaluate(()=>{const P=state.periods[0];const a=P.ano,s=P.sit;P.ano='2020';P.sit='APROVADO';const r2=checksRegras(state).some(c=>/R2/.test(c[1]));P.ano='2023';P.sit='PROMOV';const r3=checksRegras(state).some(c=>/R3/.test(c[1]));P.ano=a;P.sit=s;
           const s0=state.subjects.find(s=>s.g[0].ch!=='');const g=s0.g[0];const n=g.nota;g.nota='';const r1=checksRegras(state).some(c=>/R1/.test(c[1]));porTravessao();const trav=g.nota;g.nota=n;return {r1,r2,r3,travessao:trav}});
         return {antes,depois,regras}})();
+      res.pastaDoAluno=await (async()=>{const os=require('os');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'aluno-'));const sub=path.join(dir,'Aluno Ficticio');fs.mkdirSync(path.join(sub,'atas'),{recursive:true});
+        for(const f of ['FIA_2021.xlsx','FIA_2022.xlsx','FIA_2023.xlsx'])fs.copyFileSync(fx(f),path.join(sub,f));fs.copyFileSync(fx('ARF_2023.xlsx'),path.join(sub,'atas','ARF_2023.xlsx'));
+        fs.writeFileSync(path.join(sub,'leia-me.txt'),'x');fs.writeFileSync(path.join(sub,'.DS_Store'),'x');
+        const x=await newPage(browser);await x.setInputFiles('#pasta',sub);await idle(x);await x.waitForTimeout(800);
+        const r=await x.evaluate(()=>({arquivos:files.map(f=>f.name),ataLigada:files.some(f=>f.arf&&f.arfDone),anos:state.periods.map(p=>p.ano),status:document.querySelector('#status').textContent}));fs.rmSync(dir,{recursive:true,force:true});return r})();
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano

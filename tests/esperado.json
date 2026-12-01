@@ -257,6 +257,21 @@
       "travessao": "—"
     }
   },
+  "pastaDoAluno": {
+    "arquivos": [
+      "ARF_2023.xlsx",
+      "FIA_2021.xlsx",
+      "FIA_2022.xlsx",
+      "FIA_2023.xlsx"
+    ],
+    "ataLigada": true,
+    "anos": [
+      "2021",
+      "2022",
+      "2023"
+    ],
+    "status": "Pasta lida: 4 documento(s); 1 arquivo(s) de outro tipo ignorado(s) (leia-me.txt). Confira os dados do aluno."
+  },
   "tipoDoUltimoAno": {
     "regularDepoisEja": "eja | 2021,2023,2024,2024",
     "ejaPrimeiroDepoisRegular": "reg | 2023,2022,2023"
