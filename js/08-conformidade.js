@@ -26,15 +26,18 @@ function checksRegras(st){const out=[];const L=LABELS[st.mode];
   st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i),s=String(P.sit||'');if(!y||!s)return;
     if((y===2020||y===2021)&&!/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
     if(y>=2022&&/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "PROMOVIDO". Pela regra R3, a partir de 2022 é APROVADO. Confira.`,'#places'])});
-  const nv=notasVazias(st);if(nv.length)out.push(['w',`${nv.length} nota(s) vazia(s) com carga horária. Pela regra R1, use o travessão (—), salvo ciclo único registrado. Há um botão em "Conferência e registro".`,'#grades']);
+  const nv=notasVazias(st);if(nv.length)out.push(['w',`${nv.length} nota(s) vazia(s) com carga horária. Pela regra R1, use o travessão (—), salvo ciclo único registrado. Há um botão no aviso de regras, no topo da coluna da direita.`,'#grades']);
   return out}
 function porTravessao(){for(const [si,p] of notasVazias(state))state.subjects[si].g[p].nota='—';renderAll();schedulePreview();renderChecks()}
 
 /* ---------- conferência aluno por aluno (item 5) e registro (item 6) ---------- */
+/* conferência obrigatória (nome, processo SEI e marcação antes de baixar): desligada a pedido da escola.
+   Para religar, troque para true: volta o quadro "Conferência e registro" e o bloqueio de baixar e imprimir. */
+const EXIGE_CONFERENCIA=false;
 const RESP_KEY='hist.responsavel';
 function responsavel(){try{return localStorage.getItem(RESP_KEY)||''}catch(e){return ''}}
 function sigDe(st){if(st===state)return stateSig();const k=state;state=st;try{return stateSig()}finally{state=k}}
-function confValida(st){st=st||state;const c=st.conf;return !!(c&&c.por&&c.em&&c.sig===sigDe(st)&&String(st.sei||'').trim())}
+function confValida(st){if(!EXIGE_CONFERENCIA)return true;st=st||state;const c=st.conf;return !!(c&&c.por&&c.em&&c.sig===sigDe(st)&&String(st.sei||'').trim())}
 /* de onde veio cada dado deste aluno */
 function fontesDoAluno(st,fl){const docs=docList(fl);const L=LABELS[st.mode];const out=[];const nomes=r=>[...new Set(docs.filter(x=>x.d.role===r).map(x=>x.f.name))];
   const mat=nomes('mat');out.push('Dados do aluno: '+(mat.length?'ficha de matrícula ('+mat.join(', ')+')':'FIA'+(st.aluno.nome?'':' (vazio)')));
@@ -42,16 +45,16 @@ function fontesDoAluno(st,fl){const docs=docList(fl);const L=LABELS[st.mode];con
     out.push(`${L[i]}${P.ano?' '+P.ano:''}: `+(fia.length?'FIA ('+fia.join(', ')+')':'digitado ou de histórico anterior')+(ata.length?'; ata ('+ata.join(', ')+')':''))});
   const dep=nomes('dep');if(st.deps.length)out.push('Dependências: '+(dep.length?'ficha de dependência ('+dep.join(', ')+')':'digitadas'));
   out.push('Escola e assinaturas: item 6'+(esc.censo?' (censo '+esc.censo+')':''));return out}
-function linhaConferencia(st,fl){const c=st.conf||{};const ok=confValida(st);
-  return [st.aluno.nome||'',st.aluno.matricula||'',st.mode==='eja'?'EJA':'Regular',fontesDoAluno(st,fl).join(' | '),regrasDoAluno(st).map(id=>{const r=REGRAS.find(x=>x.id===id);return id+' '+r.regra}).join(' | ')||'—',ok?c.por:'(não conferido)',ok?new Date(c.em).toLocaleDateString('pt-BR'):'',String(st.sei||''),'']}
+function linhaConferencia(st,fl){const c=st.conf||{};const ok=EXIGE_CONFERENCIA&&confValida(st);
+  return [st.aluno.nome||'',st.aluno.matricula||'',st.mode==='eja'?'EJA':'Regular',fontesDoAluno(st,fl).join(' | '),regrasDoAluno(st).map(id=>{const r=REGRAS.find(x=>x.id===id);return id+' '+r.regra}).join(' | ')||'—',ok?c.por:'',ok?new Date(c.em).toLocaleDateString('pt-BR'):'',String(st.sei||''),'']}
 const CONF_CAB=['Aluno','Matrícula','Ensino','Fonte de cada dado','Regras aplicadas','Conferido por','Data da conferência','Processo SEI','Rubrica de quem conferiu'];
 
-function renderConfPol(){const box=$("#confpol");if(!box||!state)return;const vazio=isPristine()||state.example;box.hidden=vazio;
+function renderConfPol(){const box=$("#confpol");if(!box||!state)return;const vazio=isPristine()||state.example;box.hidden=vazio||!EXIGE_CONFERENCIA;
+  {const tr=$('#cp-trav'),nv=vazio?0:notasVazias(state).length;if(tr){tr.hidden=!nv;tr.textContent=`Pôr travessão (—) nas ${nv} nota(s) vazia(s)`}}
   const f=$('#regras-faixa');if(f){const v=regrasValidacao();f.className='regras-faixa'+(v&&v.data?' ok':'');f.querySelector('span').textContent=regrasTexto()}
   if(vazio)return;const n=$('#cp-nome'),s=$('#cp-sei'),ok=$('#cp-ok'),info=$('#cp-info'),tr=$('#cp-trav');
   if(n&&document.activeElement!==n)n.value=responsavel();if(s&&document.activeElement!==s)s.value=state.sei||'';
   const c=state.conf,val=confValida();if(ok)ok.checked=val;
-  const nv=notasVazias(state).length;if(tr){tr.hidden=!nv;tr.textContent=`Pôr travessão (—) nas ${nv} nota(s) vazia(s)`}
   const reg=regrasDoAluno(state);
   if(info)info.innerHTML=(val?`<b class="ok">Conferido por ${esc_(c.por)} em ${new Date(c.em).toLocaleString('pt-BR')}.</b>`:(c&&c.por?'<b class="w">A conferência foi desfeita porque os dados mudaram depois. Confira de novo.</b>':'<b class="w">Ainda não conferido.</b> Baixar e imprimir ficam liberados depois da conferência.'))+
     `<br>Regras aplicadas: ${reg.length?reg.join(', '):'nenhuma'} (<button type="button" class="linklike" id="cp-regras">ver regras</button>).`}
@@ -75,14 +78,14 @@ async function verRegras(){const v=regrasValidacao()||{};
 document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='rv-data'&&t.id!=='rv-doc'))return;const v=regrasValidacao()||{};v[t.id==='rv-data'?'data':'doc']=t.value.trim();try{localStorage.setItem(REGRAS_VAL,JSON.stringify(v))}catch(_){}renderConfPol()});
 
 /* baixar e imprimir só depois da conferência deste aluno */
-{const _g=guard;guard=async function(kind,go){if(state.example||confValida())return _g(kind,go);
+{const _g=guard;guard=async function(kind,go){if(!EXIGE_CONFERENCIA||state.example||confValida())return _g(kind,go);
   const g=$('#gate');const falta=[!responsavel()&&'seu nome',!String(state.sei||'').trim()&&'o processo SEI',!confValida()&&'a marcação "Conferi este histórico"'].filter(Boolean);
   g.innerHTML=`<b>Antes de ${kind==='print'?'imprimir':'baixar'}, confira este aluno.</b><span>Falta: ${falta.join(', ')}. A conferência é feita aluno por aluno, e cada emissão fica registrada com quem gerou e o processo SEI.</span><div class="row"><button type="button" class="btn small primary" id="gate-conf">Ir para a conferência</button></div>`;g.hidden=false}}
 
 /* registro: sempre ligado, com quem gerou e o processo SEI */
 logAtivo=function(){return true};
 logEmissao=function(tipo,st){st=st||state;if(st.example||(st===state&&isPristine()))return;const a=logLer();
-  a.push({t:Date.now(),aluno:st.aluno.nome||'',matricula:st.aluno.matricula||'',ensino:st.mode==='eja'?'EJA':'Regular',tipo,escola:esc.curto||'',por:(st.conf&&st.conf.por)||responsavel(),sei:st.sei||''});logGravar(a);logRender()};
+  a.push({t:Date.now(),aluno:st.aluno.nome||'',matricula:st.aluno.matricula||'',ensino:st.mode==='eja'?'EJA':'Regular',tipo,escola:esc.curto||'',...(EXIGE_CONFERENCIA?{por:(st.conf&&st.conf.por)||responsavel(),sei:st.sei||''}:{})});logGravar(a);logRender()};
 
 /* ---------- abas "Conferência" e "Regras" no Excel do aluno ---------- */
 const _x=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');

@@ -230,24 +230,24 @@
   },
   "conferencia": {
     "antes": {
-      "baixou": false,
-      "bloqueio": true,
-      "texto": "Antes de baixar, confira este aluno.Falta: seu nome, o proce"
+      "baixouSemConferencia": true,
+      "quadroEscondido": true,
+      "aviso": ""
     },
     "depois": {
-      "valida": true,
       "abas": [
         "Historico",
         "Conferência",
         "Regras"
       ],
-      "conferenciaTemConferente": true,
-      "conferenciaTemSEI": true,
       "registro": [
-        "Conferente Ficticio",
-        "SEI-000000/000000/2026"
+        "aluno",
+        "ensino",
+        "escola",
+        "matricula",
+        "t",
+        "tipo"
       ],
-      "desfeitaAoMudarNota": true,
       "faixa": "Regras pendentes de validação pela Inspeção Escolar."
     },
     "regras": {

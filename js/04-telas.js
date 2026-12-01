@@ -1,6 +1,6 @@
 /* Gerador de Histórico do Beto — telas */
 /* ===== v2: usabilidade, conferência e segurança ===== */
-const APP_VERSION='2.4',APP_DATA='01/12/2026';
+const APP_VERSION='2.5',APP_DATA='01/12/2026';
 /* janela simples dentro da página (funciona também onde confirm() é bloqueado) */
 function askModal(html,buttons,opts){opts=opts||{};return new Promise(res=>{const bg=document.createElement('div');bg.className='mdl-bg';
   bg.innerHTML=`<div class="mdl${opts.wide?' wide':''}" role="dialog" aria-modal="true"><div class="mdl-body">${html}</div><div class="mdl-foot">${buttons.map((b,i)=>`<button type="button" class="btn ${b.primary?'primary':''} small" data-mi="${i}">${esc_(b.label)}</button>`).join('')}</div></div>`;
@@ -207,7 +207,7 @@ function logRender(){const on=logAtivo(),a=logLer();const c=$('#log-on');if(c)c.
   for(const id of ['log-csv','log-clear']){const b=$('#'+id);if(b)b.disabled=!a.length}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='log-on'){try{localStorage.setItem(LOG_ON,e.target.checked?'1':'0')}catch(_){}logRender()}});
 document.addEventListener('click',async e=>{const id=e.target&&e.target.id;
-  if(id==='log-csv'){const a=logLer();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const lin=[['Data','Hora','Aluno','Matrícula','Ensino','Documento','Escola','Quem gerou','Processo SEI'].map(q).join(';')].concat(a.map(x=>{const d=new Date(x.t);return [d.toLocaleDateString('pt-BR'),d.toLocaleTimeString('pt-BR'),x.aluno,x.matricula,x.ensino,x.tipo,x.escola,x.por||'',x.sei||''].map(q).join(';')}));
+  if(id==='log-csv'){const a=logLer();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const lin=[['Data','Hora','Aluno','Matrícula','Ensino','Documento','Escola'].map(q).join(';')].concat(a.map(x=>{const d=new Date(x.t);return [d.toLocaleDateString('pt-BR'),d.toLocaleTimeString('pt-BR'),x.aluno,x.matricula,x.ensino,x.tipo,x.escola].map(q).join(';')}));
     await saveBlob(`Registro_emissoes_${new Date().toISOString().slice(0,10)}.csv`,new Blob(['\ufeff'+lin.join('\r\n')],{type:'text/csv'}));setStatus('Registro baixado. Ele tem dados pessoais: guarde em local seguro.')}
   if(id==='log-clear'){const ok=await askModal('<h3>Apagar o registro de emissões?</h3><p>Todas as linhas guardadas neste computador serão apagadas.</p>',[{label:'Cancelar',value:false},{label:'Apagar',value:true,primary:true}]);if(ok){logGravar([]);logRender();setStatus('Registro apagado.')}}});
 

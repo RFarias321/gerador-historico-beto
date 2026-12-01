@@ -129,13 +129,10 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         await x.evaluate(()=>document.getElementById('esc-usar-ficha').click());await x.waitForTimeout(300);
         return x.evaluate(a=>{const r={aviso:a,escola:esc.curto,censo:esc.censo,avisoDepois:/FIA do último ano é da escola/.test(document.querySelector('#checks').textContent)};document.getElementById('esc-reset').click();return r},aviso)})();
       res.conferencia=await (async()=>{const x=await newPage(browser);await x.setInputFiles('#file',REG);await idle(x);await x.waitForTimeout(500);
-        const antes=await x.evaluate(async()=>{let feito=false;await guard('xlsx',()=>{feito=true});return {baixou:feito,bloqueio:!document.querySelector('#gate').hidden,texto:document.querySelector('#gate').textContent.slice(0,60)}});
-        await x.fill('#cp-nome','Conferente Ficticio');await x.fill('#cp-sei','SEI-000000/000000/2026');await x.check('#cp-ok');
-        const depois=await x.evaluate(async()=>{const v=confValida();const z=await JSZip.loadAsync(await makeXlsx(buildSheet(state)));const wb=await z.file('xl/workbook.xml').async('string');
-          const abas=[...wb.matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);const conf=await z.file('xl/worksheets/sheet2.xml').async('string');
-          logEmissao('teste');const ult=logLer().slice(-1)[0];
-          state.subjects[0].g[0].nota=String(state.subjects[0].g[0].nota)+'0';renderChecks();const desfeita=!confValida();
-          return {valida:v,abas,conferenciaTemConferente:conf.includes('Conferente Ficticio'),conferenciaTemSEI:conf.includes('SEI-000000/000000/2026'),registro:[ult.por,ult.sei],desfeitaAoMudarNota:desfeita,faixa:document.querySelector('#regras-faixa span').textContent}});
+        const antes=await x.evaluate(async()=>{let feito=false;await guard('xlsx',()=>{feito=true});return {baixouSemConferencia:feito,quadroEscondido:document.querySelector('#confpol').hidden,aviso:document.querySelector('#gate').hidden?'':document.querySelector('#gate').textContent.slice(0,90)}});
+        const depois=await x.evaluate(async()=>{const z=await JSZip.loadAsync(await makeXlsx(buildSheet(state)));const wb=await z.file('xl/workbook.xml').async('string');
+          const abas=[...wb.matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);logEmissao('teste');const ult=logLer().slice(-1)[0];
+          return {abas,registro:Object.keys(ult).sort(),faixa:document.querySelector('#regras-faixa span').textContent}});
         const regras=await x.evaluate(()=>{const P=state.periods[0];const a=P.ano,s=P.sit;P.ano='2020';P.sit='APROVADO';const r2=checksRegras(state).some(c=>/R2/.test(c[1]));P.ano='2023';P.sit='PROMOV';const r3=checksRegras(state).some(c=>/R3/.test(c[1]));P.ano=a;P.sit=s;
           const s0=state.subjects.find(s=>s.g[0].ch!=='');const g=s0.g[0];const n=g.nota;g.nota='';const r1=checksRegras(state).some(c=>/R1/.test(c[1]));porTravessao();const trav=g.nota;g.nota=n;return {r1,r2,r3,travessao:trav}});
         return {antes,depois,regras}})();

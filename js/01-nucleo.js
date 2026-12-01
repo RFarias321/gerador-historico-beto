@@ -500,7 +500,8 @@ async function conferir(){
     items.push(...cmpState('PDF',parseHistPdf(pdfRows),state));
     const wb=XLSX.read(await xBlob.arrayBuffer(),{type:'array',cellDates:true});
     items.push(...cmpState('Excel',parseHist(rowsFromSheet(wb.Sheets[wb.SheetNames[0]])),state));
-    if(wb.SheetNames.length!==1)items.push({l:'b',t:'Excel: o arquivo deveria ter só a aba do histórico.'});
+    /* abas esperadas: o histórico primeiro; Conferência e Regras são da política de dados */
+    if(wb.SheetNames[0]!=='Historico'||wb.SheetNames.slice(1).some(n=>!['Conferência','Regras'].includes(n)))items.push({l:'b',t:'Excel: o arquivo deveria ter a aba do histórico primeiro, e depois só as abas Conferência e Regras.'});
   }catch(e){console.error(e);items.push({l:'b',t:'A conferência não conseguiu terminar: '+(e.message||e)})}
   if(run!==CONF_RUN)return CONF;
   const seen=new Set();const uniq=items.filter(x=>{if(seen.has(x.t))return false;seen.add(x.t);return true});

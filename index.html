@@ -136,21 +136,20 @@
           <div class="subhead">Direção</div>
           <div class="form" id="sig-dir"></div>
           <div class="subhead">Registro de emissões (opcional)</div>
-          <p class="hint"><b>Registro de emissões:</b> cada histórico baixado ou impresso fica anotado neste computador (data, quem gerou, aluno, matrícula, documento e processo SEI). Fica só neste navegador; registros com mais de 1 ano são apagados sozinhos.</p><input type="checkbox" id="log-on" hidden checked>
+          <p class="hint"><b>Registro de emissões:</b> cada histórico baixado ou impresso fica anotado neste computador (data, aluno, matrícula, tipo de ensino e documento). Fica só neste navegador; registros com mais de 1 ano são apagados sozinhos.</p><input type="checkbox" id="log-on" hidden checked>
           <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="hint" id="log-info"></span><button type="button" class="btn small" id="log-csv">Baixar registro (planilha CSV)</button><button type="button" class="btn small" id="log-clear">Apagar registro</button></div>
         </div>
       </section>
     </div>
 
     <aside class="side">
-      <div class="regras-faixa" id="regras-faixa"><span>Regras pendentes de validação pela Inspeção Escolar.</span> <button type="button" class="linklike" id="regras-ver">Ver regras</button></div>
+      <div class="regras-faixa" id="regras-faixa"><span>Regras pendentes de validação pela Inspeção Escolar.</span> <button type="button" class="linklike" id="regras-ver">Ver regras</button> <button type="button" class="linklike" id="cp-trav" hidden></button></div>
       <section class="card" id="confpol" hidden>
         <h2>Conferência e registro</h2>
         <div class="form">
           <label class="f wide">Seu nome (quem confere e gera)<input id="cp-nome" autocomplete="name"></label>
           <label class="f wide">Processo SEI deste aluno<input id="cp-sei" placeholder="SEI-000000/000000/0000"></label>
         </div>
-        <button type="button" class="btn small" id="cp-trav" hidden></button>
         <label class="rm-opt"><input type="checkbox" id="cp-ok"><span>Conferi este histórico, dado por dado, com os documentos do aluno.</span></label>
         <p class="hint" id="cp-info"></p>
       </section>
