@@ -1,6 +1,6 @@
 /* Gerador de Histórico do Beto — telas */
 /* ===== v2: usabilidade, conferência e segurança ===== */
-const APP_VERSION='2.3',APP_DATA='28/11/2026';
+const APP_VERSION='2.4',APP_DATA='01/12/2026';
 /* janela simples dentro da página (funciona também onde confirm() é bloqueado) */
 function askModal(html,buttons,opts){opts=opts||{};return new Promise(res=>{const bg=document.createElement('div');bg.className='mdl-bg';
   bg.innerHTML=`<div class="mdl${opts.wide?' wide':''}" role="dialog" aria-modal="true"><div class="mdl-body">${html}</div><div class="mdl-foot">${buttons.map((b,i)=>`<button type="button" class="btn ${b.primary?'primary':''} small" data-mi="${i}">${esc_(b.label)}</button>`).join('')}</div></div>`;
@@ -66,6 +66,7 @@ function renderChecks(){
   const box=$('#checks');if(isPristine()){$('#checks-count').hidden=true;box.innerHTML='<li><span class="chip o" style="background:var(--accent-soft);color:var(--accent-2)">início</span><span>Anexe os documentos do aluno no passo 1. O que precisar de atenção aparece aqui.</span></li>';secBadges({});return}
   const out=[];const A=state.aluno;const L=LABELS[state.mode];const add=(l,t,go)=>out.push({l,t,go});
   if(state.modeAlert)add('w',state.modeAlert,'#mode-alert');
+  if(typeof checksRegras==='function')for(const [l,t,go] of checksRegras(state))add(l,t,go);
   {const P=escolaDaFicha();if(P&&String(esc.censo||'')!==P.censo){const x=escolaPorCenso(P.censo);add('w',`A FIA do último ano é da escola ${x?x.curto:P.escola} (censo ${P.censo}), mas os dados da escola no item 6 são de ${esc.curto||'outra escola'}${esc.censo?' (censo '+esc.censo+')':''}. No item 6, clique em "Usar a escola da ficha" ou digite o censo.`,'#es-censo')}}
   for(const [k,l] of [['decreto','Decreto'],['do','D.O.'],['ua','U.A.']])if(!esc[k]){add('w',`Dados da escola: falta ${l} (item 6).`,'#es-'+k)}
   for(const f of files){if(f.ocr&&f.ok)add('w',`“${f.name}” é foto ou digitalização: os dados lidos podem ter erros. Se puder, use o PDF original do Conexão.`,'#files');if(f.err)add('b',`“${f.name}”: ${f.status}`,'#files')}
@@ -206,7 +207,7 @@ function logRender(){const on=logAtivo(),a=logLer();const c=$('#log-on');if(c)c.
   for(const id of ['log-csv','log-clear']){const b=$('#'+id);if(b)b.disabled=!a.length}}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='log-on'){try{localStorage.setItem(LOG_ON,e.target.checked?'1':'0')}catch(_){}logRender()}});
 document.addEventListener('click',async e=>{const id=e.target&&e.target.id;
-  if(id==='log-csv'){const a=logLer();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const lin=[['Data','Hora','Aluno','Matrícula','Ensino','Documento','Escola'].map(q).join(';')].concat(a.map(x=>{const d=new Date(x.t);return [d.toLocaleDateString('pt-BR'),d.toLocaleTimeString('pt-BR'),x.aluno,x.matricula,x.ensino,x.tipo,x.escola].map(q).join(';')}));
+  if(id==='log-csv'){const a=logLer();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const lin=[['Data','Hora','Aluno','Matrícula','Ensino','Documento','Escola','Quem gerou','Processo SEI'].map(q).join(';')].concat(a.map(x=>{const d=new Date(x.t);return [d.toLocaleDateString('pt-BR'),d.toLocaleTimeString('pt-BR'),x.aluno,x.matricula,x.ensino,x.tipo,x.escola,x.por||'',x.sei||''].map(q).join(';')}));
     await saveBlob(`Registro_emissoes_${new Date().toISOString().slice(0,10)}.csv`,new Blob(['\ufeff'+lin.join('\r\n')],{type:'text/csv'}));setStatus('Registro baixado. Ele tem dados pessoais: guarde em local seguro.')}
   if(id==='log-clear'){const ok=await askModal('<h3>Apagar o registro de emissões?</h3><p>Todas as linhas guardadas neste computador serão apagadas.</p>',[{label:'Cancelar',value:false},{label:'Apagar',value:true,primary:true}]);if(ok){logGravar([]);logRender();setStatus('Registro apagado.')}}});
 

@@ -233,8 +233,9 @@ async function buildPackPages(){
   // cada arquivo uma vez só, mesmo que tenha sido anexado repetido
   const fx=[];{const seen=new Set();for(const f of files){if(!f.ok||!f.src||f.dup)continue;const k=srcFp(f);if(k&&seen.has(k))continue;seen.add(k);fx.push(f)}}
   // 1. ficha de matrícula
+  if(typeof incluirMatricula!=='function'||incluirMatricula()){
   {const m=fx.flatMap(f=>f.src.docs.filter(d=>d.role==='mat').map(d=>[f,d]));if(m.length)pages.push(...await sourcePages(m[0][0],m[0][1]))}
-  if(!fx.some(f=>f.src.docs.some(d=>d.role==='mat'))&&matHasData())pages.push(matPage(null));
+  if(!fx.some(f=>f.src.docs.some(d=>d.role==='mat'))&&matHasData())pages.push(matPage(null));}
   // 2. por série/módulo: fichas e, logo depois, as dependências daquele período
   const depsDone=new Set();
   for(let p=0;p<nPer();p++){

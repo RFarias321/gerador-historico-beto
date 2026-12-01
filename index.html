@@ -134,13 +134,24 @@
           <div class="subhead">Direção</div>
           <div class="form" id="sig-dir"></div>
           <div class="subhead">Registro de emissões (opcional)</div>
-          <label class="rm-opt"><input type="checkbox" id="log-on"><span>Guardar neste computador um registro de cada histórico emitido (data, aluno, matrícula e tipo). Fica só neste navegador; registros com mais de 1 ano são apagados sozinhos.</span></label>
+          <p class="hint"><b>Registro de emissões:</b> cada histórico baixado ou impresso fica anotado neste computador (data, quem gerou, aluno, matrícula, documento e processo SEI). Fica só neste navegador; registros com mais de 1 ano são apagados sozinhos.</p><input type="checkbox" id="log-on" hidden checked>
           <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="hint" id="log-info"></span><button type="button" class="btn small" id="log-csv">Baixar registro (planilha CSV)</button><button type="button" class="btn small" id="log-clear">Apagar registro</button></div>
         </div>
       </section>
     </div>
 
     <aside class="side">
+      <div class="regras-faixa" id="regras-faixa"><span>Regras pendentes de validação pela Inspeção Escolar.</span> <button type="button" class="linklike" id="regras-ver">Ver regras</button></div>
+      <section class="card" id="confpol" hidden>
+        <h2>Conferência e registro</h2>
+        <div class="form">
+          <label class="f wide">Seu nome (quem confere e gera)<input id="cp-nome" autocomplete="name"></label>
+          <label class="f wide">Processo SEI deste aluno<input id="cp-sei" placeholder="SEI-000000/000000/0000"></label>
+        </div>
+        <button type="button" class="btn small" id="cp-trav" hidden></button>
+        <label class="rm-opt"><input type="checkbox" id="cp-ok"><span>Conferi este histórico, dado por dado, com os documentos do aluno.</span></label>
+        <p class="hint" id="cp-info"></p>
+      </section>
       <div class="actions">
         <button type="button" class="btn primary" id="dl-xlsx"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 3h10l4 4v14H5V3Zm9 1.5V8h3.5L14 4.5ZM8.2 11l2 3-2 3h1.9l1.1-1.8 1.1 1.8h1.9l-2-3 2-3h-1.9l-1.1 1.8-1.1-1.8H8.2Z"/></svg>Baixar Excel</button>
         <button type="button" class="btn primary" id="dl-pdf"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 3h10l4 4v14H5V3Zm9 1.5V8h3.5L14 4.5ZM8 12v5h1.3v-1.6h.8a1.7 1.7 0 0 0 0-3.4H8Zm1.3 1.1h.7a.6.6 0 0 1 0 1.2h-.7v-1.2Zm3.2-1.1v5h1.4a2.5 2.5 0 0 0 0-5h-1.4Zm1.3 1.1a1.4 1.4 0 0 1 0 2.8V13Z"/></svg>Baixar PDF</button>
@@ -150,6 +161,7 @@
         <button type="button" class="btn" id="btn-pack"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 3h10v4H7V3Zm-2 5h14a3 3 0 0 1 3 3v6h-4v4H6v-4H2v-6a3 3 0 0 1 3-3Zm3 8v3h8v-3H8Z"/></svg>Imprimir documentos para assinatura</button>
         <button type="button" class="btn small" id="btn-pack-pdf" title="Baixar o mesmo conjunto em PDF">PDF</button>
       </div>
+      <label class="rm-opt small"><input type="checkbox" id="mat-pack"><span>Incluir a ficha de matrícula no conjunto (ela tem CPF, endereço e telefone)</span></label>
       <button type="button" class="btn" id="btn-reset"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8Z"/></svg><span>Novo aluno</span></button>
       <div class="status" id="status" role="status"></div>
       <div class="gate" id="gate" hidden></div>
@@ -175,3 +187,4 @@
 <script src="js/05-arquivos.js"></script>
 <script src="js/06-sessao.js"></script>
 <script src="js/07-turma.js"></script>
+<script src="js/08-conformidade.js"></script>

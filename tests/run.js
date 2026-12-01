@@ -85,6 +85,9 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
       const r={nome:esc.nome,curto:esc.curto,endereco:esc.endereco,municipio:esc.municipio,cep:esc.cep,decreto:esc.decreto,assinatura:sig.dir.escola,aviso:/U\.A\./.test(document.querySelector('#checks').textContent),
         inexistente:(()=>{const i=document.querySelector('#es-censo');i.value='99999999';i.dispatchEvent(new Event('input',{bubbles:true}));return document.querySelector('#esc-censo-nota').textContent})()};
       document.getElementById('esc-reset').click();return r});
+    res.baseFicticia=await pg.evaluate(async(b)=>{const keep=JSON.stringify(state);const out={};
+      for(const c of b.casos){state.aluno.nome=c.nome;state.aluno.matricula=c.mat;const s=matchArf({students:b.ata});out[c.caso]=(s?s.mat:null)===c.espera?'ok':'esperava '+c.espera+', veio '+(s?s.mat:null)}
+      state=JSON.parse(keep);return out},JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','base_ficticia.json'),'utf8')));
     res.itensFechados=await pg.evaluate(()=>[...document.querySelectorAll('.sec')].map(s=>s.dataset.sec+(s.classList.contains('collapsed')?' fechado':' aberto')));
     res.previaAmpliada=await pg.evaluate(()=>{document.getElementById('cv').click();const ok=!!document.querySelector('.big-pv canvas');document.querySelector('[data-z="x"]').click();return ok});
     // 8. segurança: IA desligada, política de segurança ativa, arquivo salvo com senha
@@ -97,7 +100,7 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
     // 10. ficha de matrícula em PDF (fictícia, gerada aqui) e a mesma ficha como foto (OCR)
     const mat=await pg.evaluate(MATRICULA_FICTICIA);
     pg=await newPage(browser);await pg.setInputFiles('#file',[{name:'Ficha_de_Matricula.pdf',mimeType:'application/pdf',buffer:Buffer.from(mat,'base64')}]);await idle(pg);await pg.waitForTimeout(500);
-    res.matriculaPdf=await pg.evaluate(async()=>{const pages=await buildPackPages();return {nome:state.aluno.nome,nascimento:state.aluno.nascimento,mae:state.aluno.mae,identidade:state.aluno.identidade,papel:files[0].src.docs.map(d=>d.role),cpf:(state.mat&&state.mat.vals['DOCUMENTO|CPF'])||'',primeiraPagina:pages[0].title}});
+    res.matriculaPdf=await pg.evaluate(async()=>{const semMat=(await buildPackPages())[0].title;localStorage.setItem('hist.mat.pack','1');const pages=await buildPackPages();localStorage.removeItem('hist.mat.pack');return {semOpcao:semMat,nome:state.aluno.nome,nascimento:state.aluno.nascimento,mae:state.aluno.mae,identidade:state.aluno.identidade,papel:files[0].src.docs.map(d=>d.role),cpf:(state.mat&&state.mat.vals['DOCUMENTO|CPF'])||'',primeiraPagina:pages[0].title}});
     const png=await pg.evaluate(async(b64)=>{const pdf=await pdfjsLib.getDocument({isEvalSupported:false,data:Uint8Array.from(atob(b64),c=>c.charCodeAt(0))}).promise;const page=await pdf.getPage(1);const vp=page.getViewport({scale:2.2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await page.render({canvasContext:x,viewport:vp}).promise;return c.toDataURL('image/png').split(',')[1]},mat);
     pg=await newPage(browser);await pg.setInputFiles('#file',[{name:'foto_matricula.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}]);
     await esperar(pg,()=>files[0]&&!/lendo|Lendo|abrindo|lendo…/.test(files[0].status||'Lendo'),null,{timeout:240000}).catch(()=>{});
@@ -125,6 +128,17 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         const aviso=await x.evaluate(()=>/FIA do último ano é da escola/.test(document.querySelector('#checks').textContent));
         await x.evaluate(()=>document.getElementById('esc-usar-ficha').click());await x.waitForTimeout(300);
         return x.evaluate(a=>{const r={aviso:a,escola:esc.curto,censo:esc.censo,avisoDepois:/FIA do último ano é da escola/.test(document.querySelector('#checks').textContent)};document.getElementById('esc-reset').click();return r},aviso)})();
+      res.conferencia=await (async()=>{const x=await newPage(browser);await x.setInputFiles('#file',REG);await idle(x);await x.waitForTimeout(500);
+        const antes=await x.evaluate(async()=>{let feito=false;await guard('xlsx',()=>{feito=true});return {baixou:feito,bloqueio:!document.querySelector('#gate').hidden,texto:document.querySelector('#gate').textContent.slice(0,60)}});
+        await x.fill('#cp-nome','Conferente Ficticio');await x.fill('#cp-sei','SEI-000000/000000/2026');await x.check('#cp-ok');
+        const depois=await x.evaluate(async()=>{const v=confValida();const z=await JSZip.loadAsync(await makeXlsx(buildSheet(state)));const wb=await z.file('xl/workbook.xml').async('string');
+          const abas=[...wb.matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);const conf=await z.file('xl/worksheets/sheet2.xml').async('string');
+          logEmissao('teste');const ult=logLer().slice(-1)[0];
+          state.subjects[0].g[0].nota=String(state.subjects[0].g[0].nota)+'0';renderChecks();const desfeita=!confValida();
+          return {valida:v,abas,conferenciaTemConferente:conf.includes('Conferente Ficticio'),conferenciaTemSEI:conf.includes('SEI-000000/000000/2026'),registro:[ult.por,ult.sei],desfeitaAoMudarNota:desfeita,faixa:document.querySelector('#regras-faixa span').textContent}});
+        const regras=await x.evaluate(()=>{const P=state.periods[0];const a=P.ano,s=P.sit;P.ano='2020';P.sit='APROVADO';const r2=checksRegras(state).some(c=>/R2/.test(c[1]));P.ano='2023';P.sit='PROMOV';const r3=checksRegras(state).some(c=>/R3/.test(c[1]));P.ano=a;P.sit=s;
+          const s0=state.subjects.find(s=>s.g[0].ch!=='');const g=s0.g[0];const n=g.nota;g.nota='';const r1=checksRegras(state).some(c=>/R1/.test(c[1]));porTravessao();const trav=g.nota;g.nota=n;return {r1,r2,r3,travessao:trav}});
+        return {antes,depois,regras}})();
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano

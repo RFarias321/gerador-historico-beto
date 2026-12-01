@@ -1,0 +1,118 @@
+/* Gerador de Histórico do Beto — proteção de dados: regras com fonte, conferência aluno por aluno, registro com processo SEI.
+   Base: LGPD e política de proteção de dados da escola. Nada daqui sai do computador: tudo fica no navegador. */
+
+/* ---------- regras aplicadas, cada uma com a norma (item 3 da política) ---------- */
+const REGRAS=[
+  {id:'R1',regra:'Travessão (—) quando não há nota, salvo ciclo único registrado.',fonte:'Deliberações CEE-RJ nº 376/2020, 384/2020, 387/2020 e 401/2022 (indicar o artigo).',como:'O gerador avisa as notas vazias que têm carga horária e oferece pôr o travessão. O ciclo único fica a critério de quem confere.'},
+  {id:'R2',regra:'PROMOVIDO em 2020 e 2021.',fonte:'Resolução SEEDUC/SUGEN nº 5.879/2020 (2020) e nº 6.015/2021 (2021).',como:'Avisa quando 2020 ou 2021 estiver com outra situação. O amparo sai na observação.'},
+  {id:'R3',regra:'APROVADO a partir de 2022.',fonte:'Deliberação CEE-RJ nº 401/2022 (indicar o artigo).',como:'Avisa quando um ano a partir de 2022 estiver como PROMOVIDO.'},
+  {id:'R4',regra:'Frequência da pandemia (2020 e 2021) tratada como participação.',fonte:'Deliberações CEE-RJ nº 376/2020, 384/2020 e 387/2020; Resoluções SEEDUC nº 5.879/2020 e 6.015/2021 (indicar o artigo).',como:'Lembra de conferir a frequência desses anos. O gerador não muda o número lido da ficha.'},
+  {id:'R5',regra:'Dependência: a nota final é a maior nota tirada em qualquer bimestre.',fonte:'Orientação da secretaria escolar (indicar a norma).',como:'Calculada sozinha a partir da ficha de dependência.'},
+  {id:'R6',regra:'Aluno com fichas do regular e da EJA: vale o tipo de ensino do último ano.',fonte:'Orientação da secretaria escolar (indicar a norma).',como:'Escolhido sozinho; o aviso "Confira o modelo" mostra o que foi decidido.'}];
+const REGRAS_VAL='hist.regras.validacao';
+function regrasValidacao(){try{return JSON.parse(localStorage.getItem(REGRAS_VAL)||'null')}catch(e){return null}}
+function regrasTexto(){const v=regrasValidacao();return v&&v.data?`Regras validadas pela Inspeção Escolar em ${v.data}${v.doc?' ('+v.doc+')':''}.`:'Regras pendentes de validação pela Inspeção Escolar.'}
+
+const _anoP=(st,i)=>+(st.periods[i]&&st.periods[i].ano)||0;
+const _temDados=(st,i)=>st.subjects.some(s=>s.g[i]&&(s.g[i].nota!==''||s.g[i].ch!==''));
+/* notas vazias com carga horária, por período */
+function notasVazias(st){const out=[];st.subjects.forEach((s,si)=>s.g.forEach((g,p)=>{if(_temDados(st,p)&&String(g.nota||'').trim()===''&&String(g.ch||'').trim()!=='')out.push([si,p])}));return out}
+/* quais regras valem para este aluno (vai para a aba Conferência) */
+function regrasDoAluno(st){const r=new Set();st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i);if(y===2020||y===2021){r.add('R2');if(P.freq)r.add('R4')}if(y>=2022)r.add('R3')});
+  if(st.subjects.some(s=>s.g.some(g=>/^[—–-]$/.test(String(g.nota||'').trim()))))r.add('R1');
+  if(st.deps.some(d=>d.nota&&d.depMax!=null))r.add('R5');if(st.kindAno&&st.kindAno.reg!=null&&st.kindAno.eja!=null)r.add('R6');return [...r]}
+/* avisos para o quadro "O que precisa da sua atenção" */
+function checksRegras(st){const out=[];const L=LABELS[st.mode];
+  st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i),s=String(P.sit||'');if(!y||!s)return;
+    if((y===2020||y===2021)&&!/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
+    if(y>=2022&&/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "PROMOVIDO". Pela regra R3, a partir de 2022 é APROVADO. Confira.`,'#places'])});
+  const nv=notasVazias(st);if(nv.length)out.push(['w',`${nv.length} nota(s) vazia(s) com carga horária. Pela regra R1, use o travessão (—), salvo ciclo único registrado. Há um botão em "Conferência e registro".`,'#grades']);
+  return out}
+function porTravessao(){for(const [si,p] of notasVazias(state))state.subjects[si].g[p].nota='—';renderAll();schedulePreview();renderChecks()}
+
+/* ---------- conferência aluno por aluno (item 5) e registro (item 6) ---------- */
+const RESP_KEY='hist.responsavel';
+function responsavel(){try{return localStorage.getItem(RESP_KEY)||''}catch(e){return ''}}
+function sigDe(st){if(st===state)return stateSig();const k=state;state=st;try{return stateSig()}finally{state=k}}
+function confValida(st){st=st||state;const c=st.conf;return !!(c&&c.por&&c.em&&c.sig===sigDe(st)&&String(st.sei||'').trim())}
+/* de onde veio cada dado deste aluno */
+function fontesDoAluno(st,fl){const docs=docList(fl);const L=LABELS[st.mode];const out=[];const nomes=r=>[...new Set(docs.filter(x=>x.d.role===r).map(x=>x.f.name))];
+  const mat=nomes('mat');out.push('Dados do aluno: '+(mat.length?'ficha de matrícula ('+mat.join(', ')+')':'FIA'+(st.aluno.nome?'':' (vazio)')));
+  st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const fia=[...new Set(docs.filter(x=>x.d.role==='fia'&&x.d.p===i).map(x=>x.f.name))];const ata=[...new Set(docs.filter(x=>x.d.role==='arf'&&String(x.d.ano||'')===String(P.ano||'')).map(x=>x.f.name))];
+    out.push(`${L[i]}${P.ano?' '+P.ano:''}: `+(fia.length?'FIA ('+fia.join(', ')+')':'digitado ou de histórico anterior')+(ata.length?'; ata ('+ata.join(', ')+')':''))});
+  const dep=nomes('dep');if(st.deps.length)out.push('Dependências: '+(dep.length?'ficha de dependência ('+dep.join(', ')+')':'digitadas'));
+  out.push('Escola e assinaturas: item 6'+(esc.censo?' (censo '+esc.censo+')':''));return out}
+function linhaConferencia(st,fl){const c=st.conf||{};const ok=confValida(st);
+  return [st.aluno.nome||'',st.aluno.matricula||'',st.mode==='eja'?'EJA':'Regular',fontesDoAluno(st,fl).join(' | '),regrasDoAluno(st).map(id=>{const r=REGRAS.find(x=>x.id===id);return id+' '+r.regra}).join(' | ')||'—',ok?c.por:'(não conferido)',ok?new Date(c.em).toLocaleDateString('pt-BR'):'',String(st.sei||''),'']}
+const CONF_CAB=['Aluno','Matrícula','Ensino','Fonte de cada dado','Regras aplicadas','Conferido por','Data da conferência','Processo SEI','Rubrica de quem conferiu'];
+
+function renderConfPol(){const box=$("#confpol");if(!box||!state)return;const vazio=isPristine()||state.example;box.hidden=vazio;
+  const f=$('#regras-faixa');if(f){const v=regrasValidacao();f.className='regras-faixa'+(v&&v.data?' ok':'');f.querySelector('span').textContent=regrasTexto()}
+  if(vazio)return;const n=$('#cp-nome'),s=$('#cp-sei'),ok=$('#cp-ok'),info=$('#cp-info'),tr=$('#cp-trav');
+  if(n&&document.activeElement!==n)n.value=responsavel();if(s&&document.activeElement!==s)s.value=state.sei||'';
+  const c=state.conf,val=confValida();if(ok)ok.checked=val;
+  const nv=notasVazias(state).length;if(tr){tr.hidden=!nv;tr.textContent=`Pôr travessão (—) nas ${nv} nota(s) vazia(s)`}
+  const reg=regrasDoAluno(state);
+  if(info)info.innerHTML=(val?`<b class="ok">Conferido por ${esc_(c.por)} em ${new Date(c.em).toLocaleString('pt-BR')}.</b>`:(c&&c.por?'<b class="w">A conferência foi desfeita porque os dados mudaram depois. Confira de novo.</b>':'<b class="w">Ainda não conferido.</b> Baixar e imprimir ficam liberados depois da conferência.'))+
+    `<br>Regras aplicadas: ${reg.length?reg.join(', '):'nenhuma'} (<button type="button" class="linklike" id="cp-regras">ver regras</button>).`}
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;
+  if(t.id==='cp-nome'){try{localStorage.setItem(RESP_KEY,t.value.trim())}catch(_){}if(state.conf&&state.conf.por!==t.value.trim()){state.conf=null}renderConfPol()}
+  if(t.id==='cp-sei'){state.sei=t.value.trim();renderConfPol()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='cp-ok')return;
+  if(!t.checked){state.conf=null;renderConfPol();return}
+  const por=responsavel(),sei=String(state.sei||'').trim();
+  if(!por||!sei){t.checked=false;setStatus('Para marcar a conferência, escreva seu nome e o processo SEI.',true);(por?$('#cp-sei'):$('#cp-nome')).focus();return}
+  state.conf={por,em:Date.now(),sig:stateSig()};renderConfPol();try{sessSave&&sessSave()}catch(_){}});
+document.addEventListener('click',e=>{const id=e.target&&e.target.id;
+  if(id==='cp-trav')porTravessao();
+  if(id==='cp-regras'||id==='regras-ver')verRegras();
+  if(id==='gate-conf'){$('#gate').hidden=true;const b=$('#confpol');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});($('#cp-nome').value?$('#cp-sei').value?$('#cp-ok'):$('#cp-sei'):$('#cp-nome')).focus()}}});
+async function verRegras(){const v=regrasValidacao()||{};
+  const html=`<h3>Regras do gerador</h3><p>${esc_(regrasTexto())}</p><div class="tablebox"><table class="g"><thead><tr><th>Regra</th><th>Fonte</th><th>Como o gerador aplica</th></tr></thead><tbody>${REGRAS.map(r=>`<tr><td><b>${r.id}</b> ${esc_(r.regra)}</td><td>${esc_(r.fonte)}</td><td>${esc_(r.como)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Quando a Inspeção Escolar validar, anote aqui. O aviso de pendência some.</p><div class="form"><label class="f">Data da validação<input id="rv-data" placeholder="dd/mm/aaaa" value="${esc_(v.data||'')}"></label><label class="f wide">Documento (ex.: processo SEI ou ofício)<input id="rv-doc" value="${esc_(v.doc||'')}"></label></div>`;
+  await askModal(html,[{label:'Fechar',value:true,primary:true}],{wide:true});renderConfPol()}
+/* askModal fecha o diálogo antes de devolver: guardo os campos enquanto a pessoa digita */
+document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='rv-data'&&t.id!=='rv-doc'))return;const v=regrasValidacao()||{};v[t.id==='rv-data'?'data':'doc']=t.value.trim();try{localStorage.setItem(REGRAS_VAL,JSON.stringify(v))}catch(_){}renderConfPol()});
+
+/* baixar e imprimir só depois da conferência deste aluno */
+{const _g=guard;guard=async function(kind,go){if(state.example||confValida())return _g(kind,go);
+  const g=$('#gate');const falta=[!responsavel()&&'seu nome',!String(state.sei||'').trim()&&'o processo SEI',!confValida()&&'a marcação "Conferi este histórico"'].filter(Boolean);
+  g.innerHTML=`<b>Antes de ${kind==='print'?'imprimir':'baixar'}, confira este aluno.</b><span>Falta: ${falta.join(', ')}. A conferência é feita aluno por aluno, e cada emissão fica registrada com quem gerou e o processo SEI.</span><div class="row"><button type="button" class="btn small primary" id="gate-conf">Ir para a conferência</button></div>`;g.hidden=false}}
+
+/* registro: sempre ligado, com quem gerou e o processo SEI */
+logAtivo=function(){return true};
+logEmissao=function(tipo,st){st=st||state;if(st.example||(st===state&&isPristine()))return;const a=logLer();
+  a.push({t:Date.now(),aluno:st.aluno.nome||'',matricula:st.aluno.matricula||'',ensino:st.mode==='eja'?'EJA':'Regular',tipo,escola:esc.curto||'',por:(st.conf&&st.conf.por)||responsavel(),sei:st.sei||''});logGravar(a);logRender()};
+
+/* ---------- abas "Conferência" e "Regras" no Excel do aluno ---------- */
+const _x=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function sheetXmlSimples(linhas,larg){const cols='<cols>'+larg.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
+  const rows=linhas.map((l,r)=>`<row r="${r+1}">`+l.map((v,c)=>`<c r="${colL(c+1)}${r+1}" t="inlineStr"><is><t xml:space="preserve">${_x(v)}</t></is></c>`).join('')+'</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${rows}</sheetData><pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`}
+async function addAbasConformidade(z,st,fl){
+  const abas=[['Conferência',[CONF_CAB,linhaConferencia(st,fl)],[34,14,9,60,50,24,14,22,24]],
+    ['Regras',[['Regra','Fonte (norma)','Como o gerador aplica'],...REGRAS.map(r=>[r.id+' '+r.regra,r.fonte,r.como]),[],[regrasTexto()]],[55,60,60]]];
+  let wb=await z.file('xl/workbook.xml').async('string'),rels=await z.file('xl/_rels/workbook.xml.rels').async('string'),ct=await z.file('[Content_Types].xml').async('string');
+  let rid=Math.max(...[...rels.matchAll(/Id="rId(\d+)"/g)].map(m=>+m[1]))+1,sid=Math.max(...[...wb.matchAll(/sheetId="(\d+)"/g)].map(m=>+m[1]))+1,num=2;
+  for(const [nome,linhas,larg] of abas){while(z.file(`xl/worksheets/sheet${num}.xml`))num++;
+    z.file(`xl/worksheets/sheet${num}.xml`,sheetXmlSimples(linhas,larg));
+    wb=wb.replace('</sheets>',`<sheet name="${nome}" sheetId="${sid++}" r:id="rId${rid}"/></sheets>`);
+    rels=rels.replace('</Relationships>',`<Relationship Id="rId${rid++}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${num}.xml"/></Relationships>`);
+    ct=ct.replace('</Types>',`<Override PartName="/xl/worksheets/sheet${num}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);num++}
+  z.file('xl/workbook.xml',wb);z.file('xl/_rels/workbook.xml.rels',rels);z.file('[Content_Types].xml',ct)}
+/* turma: uma planilha de conferência com uma linha por aluno */
+async function planilhaConferenciaTurma(){if(!TURMA||!TURMA.alunos.length)return;tmSync();
+  const linhas=[CONF_CAB,...TURMA.alunos.map(w=>linhaConferencia(w.state,w.files))];
+  const wb=XLSX.utils.book_new();const ws=XLSX.utils.aoa_to_sheet(linhas);ws['!cols']=[34,14,9,60,50,24,14,22,24].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Conferência');
+  const wr=XLSX.utils.aoa_to_sheet([['Regra','Fonte (norma)','Como o gerador aplica'],...REGRAS.map(r=>[r.id+' '+r.regra,r.fonte,r.como]),[],[regrasTexto()]]);wr['!cols']=[{wch:55},{wch:60},{wch:60}];XLSX.utils.book_append_sheet(wb,wr,'Regras');
+  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await saveBlob(`Conferencia_turma_${new Date().toISOString().slice(0,10)}.xlsx`,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  setStatus('Planilha de conferência da turma baixada. Ela tem dados pessoais: guarde em local seguro.')}
+
+/* ---------- ficha de matrícula no conjunto para assinatura: fora, salvo se a escola pedir (item 4) ---------- */
+const MAT_PACK='hist.mat.pack';
+function incluirMatricula(){try{return localStorage.getItem(MAT_PACK)==='1'}catch(e){return false}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='mat-pack'){try{localStorage.setItem(MAT_PACK,e.target.checked?'1':'0')}catch(_){}}});
+
+function initConformidade(){const c=$('#mat-pack');if(c)c.checked=incluirMatricula();
+  const _rc=renderChecks;renderChecks=function(){_rc.apply(this,arguments);try{renderConfPol()}catch(e){console.warn(e)}};renderConfPol()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initConformidade,{once:true});else initConformidade();

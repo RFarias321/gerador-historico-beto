@@ -321,6 +321,7 @@ async function makeXlsx(sheet){
   const area=`Historico!$A$1:$${colL(sp.lastcol)}$${Nr}`;
   wb=wb.replace(/(<definedName name="_xlnm\.Print_Area"[^>]*>)[^<]*/,(m,a)=>a+area).replace(/<calcPr([^>]*?)\/>/,(m,a)=>a.includes('fullCalcOnLoad')?m:`<calcPr${a} fullCalcOnLoad="1"/>`);
   z.file('xl/workbook.xml',wb);
+  if(typeof addAbasConformidade==='function')await addAbasConformidade(z,state,files);
   return z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 
@@ -1064,11 +1065,11 @@ function matchArf(arf){
   const dig=x=>String(x||'').replace(/\D/g,'');const m=dig(state.aluno.matricula),k=N(state.aluno.nome);
   let s=m.length>=6&&arf.students.find(x=>dig(x.mat)===m);if(s)return s;
   if(!k)return null;
-  s=arf.students.find(x=>N(x.nome)===k);if(s)return s;
+  {const ex=arf.students.filter(x=>N(x.nome)===k);if(ex.length===1)return ex[0];if(ex.length>1)return null}
   const words=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z]+/).filter(w=>w.length>2&&!['DOS','DAS','DES'].includes(w));
   const a=words(state.aluno.nome);let best=null,bs=0;
-  for(const x of arf.students){const b=words(x.nome);const inter=a.filter(w=>b.includes(w)).length;const sc=inter/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=x}}
-  return bs>=0.75?best:null;
+  let empate=false;for(const x of arf.students){const b=words(x.nome);const inter=a.filter(w=>b.includes(w)).length;const sc=inter/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=x;empate=false}else if(sc===bs&&sc>0)empate=true}
+  return bs>=0.75&&!empate?best:null;
 }
 function applyArf(arf,stu){
   resetIfExample();

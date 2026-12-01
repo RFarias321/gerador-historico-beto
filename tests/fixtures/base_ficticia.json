@@ -1,0 +1,18 @@
+{
+  "_sobre": "Base 100% fictícia (nomes inventados) para testar a escolha do aluno na ata: homônimos, nome abreviado e erro de digitação. Mesmas colunas da ata do Conexão: nome, matrícula e situação.",
+  "ata": [
+    {"nome": "ANA PAULA DOS SANTOS FICTICIA", "mat": "900000001", "sit": "APROVADO"},
+    {"nome": "ANA PAULA DOS SANTOS FICTICIA", "mat": "900000002", "sit": "REP NOTA"},
+    {"nome": "JOSE CARLOS DE OLIVEIRA TESTE", "mat": "900000003", "sit": "APROVADO"},
+    {"nome": "MARCOS VINICIUS PEREIRA EXEMPLO", "mat": "900000004", "sit": "APROVADO"},
+    {"nome": "BEATRIZ LIMA MODELO", "mat": "900000005", "sit": "APROVADO"}
+  ],
+  "casos": [
+    {"caso": "homonimo_sem_matricula", "nome": "ANA PAULA DOS SANTOS FICTICIA", "mat": "", "espera": null},
+    {"caso": "homonimo_com_matricula", "nome": "ANA PAULA DOS SANTOS FICTICIA", "mat": "900000002", "espera": "900000002"},
+    {"caso": "nome_abreviado", "nome": "JOSE C. DE OLIVEIRA TESTE", "mat": "", "espera": "900000003"},
+    {"caso": "erro_de_digitacao", "nome": "MARCOS VINICIUS PEREIRRA EXEMPLO", "mat": "", "espera": "900000004"},
+    {"caso": "nome_exato", "nome": "BEATRIZ LIMA MODELO", "mat": "", "espera": "900000005"},
+    {"caso": "aluno_que_nao_esta", "nome": "CARLA SOUZA INEXISTENTE", "mat": "", "espera": null}
+  ]
+}
