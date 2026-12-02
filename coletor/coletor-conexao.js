@@ -6,7 +6,7 @@
    - Ficha de matrícula: o secretário abre a ficha (Imprimir Matrícula) e clica no favorito de novo.
    O resultado é um ZIP com uma pasta por aluno, no formato que o gerador aceita. */
 (async()=>{
-const VERSAO='1.0';
+const VERSAO='1.1';
 const TESTE=!!window.__COLETOR_TESTE;
 if(!/(^|\.)conexao\.educacao\.rj\.gov\.br$/i.test(location.hostname)&&!TESTE){alert('O Coletor só funciona dentro do Conexão Educação, depois do login.');return}
 if(window.__coletorAberto&&!/FichaConfirmacao\.aspx/i.test(location.pathname)){window.__coletorAberto.mostrar();return}
@@ -45,17 +45,28 @@ async function exporta(exp,fmt){const r=await pega(exp.replace(/Format=[^&]*/,'F
 const csvLinhas=t=>String(t||'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return out});
 const placeholder=t=>!t||/^(<|\(|selecione|escolha|todos|todas|--)/i.test(t);
 
-/* ---------- ata: lista de alunos da turma ---------- */
+/* ---------- ata da turma (baixada uma vez e copiada para cada aluno) ---------- */
 const relAta=ano=>+ano===2020?'Ata_resultados_Finais_2020':+ano===2021?'Ata_resultados_Finais_2021':'Ata_resultados_finais';
 const passosAta=(ano,per)=>[['rptViewer_ctl00_ctl03_ddValue',t=>!placeholder(t)],['rptViewer_ctl00_ctl05_ddValue',t=>!placeholder(t)],['rptViewer_ctl00_ctl07_ddValue',t=>!placeholder(t)],['rptViewer_ctl00_ctl09_ddValue',String(ano)],['rptViewer_ctl00_ctl11_ddValue',String(per)]];
-async function turmasDoAno(ano,per){const r=await abrir(relAta(ano),passosAta(ano,per),'rptViewer_ctl00_ctl13_ddValue');if(r.erro)throw new Error(r.erro+(r.opcoes?' ('+r.opcoes.slice(0,5).join(', ')+')':''));return r.opcoes.filter(t=>!placeholder(t))}
 const cacheAta=new Map();
 async function ata(ano,per,turma){const k=ano+'|'+per+'|'+turma;if(cacheAta.has(k))return cacheAta.get(k);
   const r=await abrir(relAta(ano),[...passosAta(ano,per),['rptViewer_ctl00_ctl13_ddValue',t=>t===turma||t.startsWith(turma+'-')]]);
   const v=r.exp?{exp:r.exp,csv:await exporta(r.exp,'CSV')}:{erro:r.erro||'ata vazia'};cacheAta.set(k,v);return v}
-function alunosDaAta(csv){const vist=new Map();for(const l of csvLinhas(csv)){const m=l.map(norm).find(c=>/^\d{9,16}$/.test(c));if(!m)continue;
-    const nome=l.map(norm).filter(c=>/^[A-Za-zÀ-ÿ' .-]{5,}$/.test(c)&&c.split(' ').length>=2&&!/^(APROVADO|REPROVADO|RETIDO|PROMOVIDO|TRANSFERIDO|ABANDONO)/i.test(c)).sort((a,b)=>b.length-a.length)[0]||'';
-    if(!vist.has(m))vist.set(m,{mat:m,nome:nome.toUpperCase()})}return [...vist.values()]}
+/* nome do aluno na ata (a FIA não traz o nome no CSV) */
+function nomeNaAta(csv,mat){for(const l of csvLinhas(csv)){const c=l.map(norm);if(!c.includes(mat))continue;
+    const n=c.filter(x=>/^[A-Za-zÀ-ÿ' .-]{5,}$/.test(x)&&x.split(' ').length>=2&&!/^(APROVADO|REPROVADO|RETIDO|PROMOVIDO|TRANSFERIDO|ABANDONO)/i.test(x)).sort((a,b)=>b.length-a.length)[0];if(n)return n.toUpperCase()}return ''}
+
+/* ---------- busca por nome: usa a pesquisa da página Alunos, numa janela escondida ----------
+   Só preenche o campo Nome e aperta o botão de pesquisar. Nenhum outro botão daquela página é tocado. */
+async function buscaNome(nome){let fr=document.getElementById('__coletor_busca');
+  if(!fr){fr=document.createElement('iframe');fr.id='__coletor_busca';fr.style.cssText='position:fixed;left:-9999px;width:800px;height:600px';document.body.appendChild(fr)}
+  const sujo=()=>{const d=fr.contentDocument;return d&&d.getElementById('ctl00_cphFormulario_tseAluno_filter0')};
+  if(!sujo()){await new Promise((res,rej)=>{fr.onload=res;fr.onerror=rej;fr.src='/ConexaoEducacao/Academico/Alunos.aspx'});for(let i=0;i<40&&!sujo();i++)await dorme(250)}
+  const d=fr.contentDocument,campo=sujo(),botao=d&&d.getElementById('ctl00_cphFormulario_tseAluno_filterButton');
+  if(!campo||!botao)throw new Error('não achei a pesquisa de alunos (Gestão Escolar > Alunos). Use a matrícula.');
+  d.querySelectorAll('tr').forEach(tr=>tr.dataset.velho='1');campo.value=nome;botao.click();
+  let linhas=[];for(let i=0;i<40&&!linhas.length;i++){await dorme(500);linhas=[...d.querySelectorAll('tr')].filter(tr=>!tr.dataset.velho&&tr.children.length>=2&&/^\d{9,16}$/.test(norm(tr.children[0].textContent)))}
+  return linhas.map(tr=>{const c=[...tr.children].map(td=>norm(td.textContent));return {mat:c[0],nome:c[1],extra:c.slice(2).filter(Boolean)}})}
 
 /* ---------- FIA de cada ano fechado ---------- */
 const relFia=ano=>+ano===2020?'FichaIndividualAlunoHistorico2020':+ano===2021?'FichaIndividualAlunoHistorico2021':'RS_FichaIndividualAlunoHistorico';
@@ -102,59 +113,54 @@ const host=document.createElement('div');host.style.cssText='position:fixed;top:
 const root=host.attachShadow({mode:'open'});
 root.innerHTML=`<style>
 :host{all:initial}*{box-sizing:border-box;font-family:system-ui,Segoe UI,Arial,sans-serif}
-.p{width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#fff;color:#0b1f4b;border:2px solid #0b1f4b;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px;font-size:14px;line-height:1.45}
-h2{font-size:17px;margin:0 0 2px}small{color:#5b6585}h3{font-size:14px;margin:12px 0 6px}
-label{display:block;margin:6px 0}input,select,textarea{font:inherit;font-size:14px;padding:6px 8px;border:1px solid #9aa5c4;border-radius:6px}textarea{width:100%;min-height:60px}
-button{font:inherit;font-weight:600;padding:7px 12px;border-radius:8px;border:1.5px solid #0b1f4b;background:#fff;color:#0b1f4b;cursor:pointer;margin:4px 4px 0 0}button.pri{background:#0b1f4b;color:#fff}button:disabled{opacity:.5;cursor:default}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lista{max-height:180px;overflow:auto;border:1px solid #dfe3ee;border-radius:6px;padding:4px 8px}
-.log{font-size:12.5px;background:#f4f6fb;border-radius:6px;padding:6px 8px;max-height:150px;overflow:auto;white-space:pre-wrap}.aviso{background:#fff4e0;border-radius:6px;padding:6px 8px;font-size:12.5px}
+.p{width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#fff;color:#0b1f4b;border:2px solid #0b1f4b;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px;font-size:14px;line-height:1.45}
+h2{font-size:17px;margin:0 0 2px}small{color:#5b6585}h3{font-size:14px;margin:14px 0 6px}
+input,textarea{font:inherit;font-size:14px;padding:7px 9px;border:1px solid #9aa5c4;border-radius:6px;width:100%}textarea{min-height:90px}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.5px solid #0b1f4b;background:#fff;color:#0b1f4b;cursor:pointer;margin:6px 6px 0 0}button.pri{background:#0b1f4b;color:#fff}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:6px;align-items:center}.row input{flex:1}.row button{margin:0}
+.res{margin-top:6px}.res div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #dfe3ee;padding:6px 0}.res button{margin:0;padding:4px 10px}
+.log{font-size:12.5px;background:#f4f6fb;border-radius:6px;padding:6px 8px;max-height:140px;overflow:auto;white-space:pre-wrap;margin-top:8px}.nota{font-size:12.5px;color:#5b6585;margin-top:8px}
 .x{float:right;border:0;font-size:18px;padding:0 4px;margin:0}</style>
 <div class="p"><button class="x" id="fechar" title="Fechar">×</button><h2>Coletor do Conexão</h2><small>versão ${VERSAO} · só leitura · nada sai deste computador</small>
-<h3>1. Alunos</h3>
-<div class="row"><label>Ano <input id="ano" size="5" value="${ANO_ATUAL-1}"></label><label>Período <select id="per"><option value="0">anual</option><option value="1">1º semestre</option><option value="2">2º semestre</option></select></label><button id="turmas">Listar turmas</button></div>
-<div class="row"><select id="turma" hidden></select><button id="carrega" hidden>Carregar alunos da ata</button></div>
-<label>ou cole as matrículas (uma por linha; pode pôr ; e o nome)<textarea id="cola" placeholder="20230000000001;NOME DO ALUNO"></textarea></label>
-<div class="lista" id="lista" hidden></div>
-<h3>2. Coletar</h3>
-<label><input type="checkbox" id="pdf" checked> baixar também em PDF (além do Excel)</label>
-<div class="row"><button class="pri" id="coletar">Coletar FIAs e atas</button><button id="parar" disabled>Parar</button></div>
-<div class="log" id="log">Pronto. Um relatório por vez, com pausa de ${PAUSA/1000} s.</div>
-<h3>3. Ficha de matrícula (um clique por aluno)</h3>
-<div class="aviso">Abra a ficha do aluno no Conexão (Imprimir Matrícula) e clique no favorito de novo nessa página. O Coletor guarda só os dados que o histórico usa, sem CPF, endereço e telefone.</div>
-<h3>4. Pacote</h3><div id="pac">…</div>
-<div class="row"><button class="pri" id="zip">Baixar ZIP</button><button id="limpa">Apagar pacote</button></div>
-<div class="aviso" style="margin-top:8px">O ZIP tem dados pessoais de alunos: guarde em pasta de acesso restrito e apague o pacote depois.</div></div>`;
+<h3>Matrículas (uma por linha)</h3><textarea id="mats" placeholder="20210000000001&#10;20220000000002"></textarea>
+<h3>Não sabe a matrícula? Busque pelo nome</h3><div class="row"><input id="nome" placeholder="Nome do aluno"><button id="buscar">Buscar</button></div><div class="res" id="res"></div>
+<button class="pri" id="coletar">Gerar as pastas</button><button id="parar" disabled>Parar</button><button id="zip">Baixar ZIP</button>
+<div class="log" id="log">Cole as matrículas e clique em Gerar as pastas. Cada aluno ganha uma pasta com as FIAs e as atas, em Excel e PDF.</div>
+<p class="nota">Ficha de matrícula (opcional): abra a ficha do aluno no Conexão (Imprimir Matrícula) e clique no favorito nessa página. · <a href="#" id="limpa">Apagar o que foi baixado</a></p></div>`;
 const $=id=>root.getElementById(id);
 const log=t=>{const l=$('log');l.textContent+='\n'+t;l.scrollTop=l.scrollHeight};
-async function pacote(){const a=await todos();const alunos=new Set(a.map(([k])=>k.split('/')[1]).filter(Boolean));$('pac').textContent=a.length?`${a.length} arquivo(s) de ${alunos.size} aluno(s) guardado(s) neste navegador.`:'Pacote vazio.';return a}
-window.__coletorAberto={mostrar:()=>{host.style.display='';pacote()}};
+const nomes=new Map();
+window.__coletorAberto={mostrar:()=>{host.style.display=''}};
 $('fechar').onclick=()=>{host.style.display='none'};
-let alunos=[];
-function mostraLista(){const L=$('lista');L.hidden=!alunos.length;L.innerHTML=alunos.map((a,i)=>`<label><input type="checkbox" data-i="${i}" checked> ${a.nome?a.nome.replace(/</g,'&lt;'):'(sem nome)'} <small>${a.mat}</small></label>`).join('')}
-$('turmas').onclick=async()=>{parar=false;$('turmas').disabled=true;try{log('Buscando as turmas…');const t=await turmasDoAno($('ano').value.trim(),$('per').value);const s=$('turma');s.innerHTML=t.map(x=>`<option>${x.replace(/</g,'&lt;')}</option>`).join('');s.hidden=!t.length;$('carrega').hidden=!t.length;log(t.length?`${t.length} turma(s).`:'Nenhuma turma nesse ano e período.')}catch(e){log('Erro: '+e.message)}finally{$('turmas').disabled=false}};
-$('carrega').onclick=async()=>{parar=false;$('carrega').disabled=true;try{const turma=$('turma').value.split('-')[0];log('Gerando a ata da turma '+turma+'…');const r=await ata($('ano').value.trim(),$('per').value,turma);if(r.erro)throw new Error(r.erro);
-    alunos=alunosDaAta(r.csv);mostraLista();log(alunos.length?`${alunos.length} aluno(s) na ata. Desmarque quem não precisa.`:'Não encontrei alunos nessa ata.')}catch(e){log('Erro: '+e.message)}finally{$('carrega').disabled=false}};
-$('cola').oninput=()=>{alunos=$('cola').value.split(/\n/).map(l=>l.split(/[;\t]/)).map(([m,n])=>({mat:norm(m).replace(/\D/g,''),nome:norm(n).toUpperCase()})).filter(a=>a.mat.length>=9);mostraLista()};
+const addMat=(m,n)=>{const t=$('mats');const l=t.value.split(/\n/).map(x=>x.replace(/\D/g,''));if(!l.includes(m))t.value=(t.value.trim()?t.value.trim()+'\n':'')+m;if(n)nomes.set(m,n)};
+$('buscar').onclick=async()=>{const n=norm($('nome').value);if(n.length<3){log('Digite pelo menos 3 letras do nome.');return}$('buscar').disabled=true;$('res').textContent='Buscando…';
+  try{const r=await buscaNome(n);const R=$('res');if(!r.length){R.textContent='Ninguém encontrado com esse nome.';return}
+    R.innerHTML=(r.length>1?'<small>Mais de um aluno: confira a matrícula, o nascimento e a mãe.</small>':'')+r.map((a,i)=>`<div><span><b>${a.nome.replace(/</g,'&lt;')}</b><br><small>${a.mat}${a.extra.length?' · '+a.extra.join(' · ').replace(/</g,'&lt;'):''}</small></span><button data-i="${i}">Adicionar</button></div>`).join('');
+    R.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=r[+b.dataset.i];addMat(a.mat,a.nome);b.textContent='✓';b.disabled=true;log('Adicionado: '+a.nome+' ('+a.mat+')')})}
+  catch(e){$('res').textContent='';log('Busca por nome: '+e.message)}finally{$('buscar').disabled=false}};
+$('nome').onkeydown=e=>{if(e.key==='Enter')$('buscar').click()};
 $('parar').onclick=()=>{parar=true;log('Parando depois do pedido atual…')};
-$('limpa').onclick=async()=>{if(!confirm('Apagar todos os arquivos guardados pelo Coletor neste navegador?'))return;await apaga();cacheAta.clear();log('Pacote apagado.');pacote()};
-$('zip').onclick=async()=>{const a=(await pacote()).sort((x,y)=>x[0].localeCompare(y[0],'pt'));if(!a.length){log('O pacote está vazio.');return}
-  const z=await zip(a);const u=URL.createObjectURL(z);const l=document.createElement('a');l.href=u;l.download=`Documentos historicos ${new Date().toISOString().slice(0,10)}.zip`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);log('ZIP baixado. Arraste no Gerador de Histórico.')};
-$('coletar').onclick=async()=>{const sel=[...root.querySelectorAll('#lista input:checked')].map(c=>alunos[+c.dataset.i]);if(!sel.length){log('Escolha os alunos primeiro.');return}
-  parar=false;$('coletar').disabled=true;$('parar').disabled=false;const pdf=$('pdf').checked;const leia=[`Coletor do Conexão ${VERSAO} · ${new Date().toLocaleString('pt-BR')}`,''];
-  try{for(const [i,a] of sel.entries()){if(parar)break;const pasta='Documentos historicos/'+(a.nome?seguro(a.nome)+' - ':'')+a.mat;const feito=[],falta=[];log(`(${i+1}/${sel.length}) ${a.nome||a.mat}`);
-      for(const ano of anosDe(a.mat)){if(parar)break;
-        for(const per of ['ANUAL','PRIMEIRO','SEGUNDO']){if(parar)break;let r;try{r=await abrir(relFia(ano),[['rptViewer_ctl00_ctl03_txtValue',a.mat],['rptViewer_ctl00_ctl05_ddValue',String(ano)],['rptViewer_ctl00_ctl07_ddValue',per]])}catch(e){if(parar)break;falta.push(`FIA ${ano} ${per}: ${e.message}`);continue}
+$('limpa').onclick=async e=>{e.preventDefault();if(!confirm('Apagar tudo o que o Coletor baixou neste navegador?'))return;await apaga();cacheAta.clear();log('Apagado.')};
+$('zip').onclick=async()=>{const a=(await todos()).sort((x,y)=>x[0].localeCompare(y[0],'pt'));if(!a.length){log('Nada baixado ainda.');return}
+  const z=await zip(a);const u=URL.createObjectURL(z);const l=document.createElement('a');l.href=u;l.download=`Documentos historicos ${new Date().toISOString().slice(0,10)}.zip`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  log('ZIP baixado. Arraste no Gerador de Histórico. Depois clique em "Apagar o que foi baixado".')};
+$('coletar').onclick=async()=>{const mats=[...new Set($('mats').value.split(/\n/).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=9))];if(!mats.length){log('Cole pelo menos uma matrícula.');return}
+  parar=false;$('coletar').disabled=true;$('parar').disabled=false;const leia=[`Coletor do Conexão ${VERSAO} · ${new Date().toLocaleString('pt-BR')}`,''];
+  try{for(const [i,mat] of mats.entries()){if(parar)break;const arqs=[],feito=[],falta=[];let nome=nomes.get(mat)||'';log(`(${i+1}/${mats.length}) ${nome||mat}`);
+      for(const ano of anosDe(mat)){if(parar)break;
+        for(const per of ['ANUAL','PRIMEIRO','SEGUNDO']){if(parar)break;let r;try{r=await abrir(relFia(ano),[['rptViewer_ctl00_ctl03_txtValue',mat],['rptViewer_ctl00_ctl05_ddValue',String(ano)],['rptViewer_ctl00_ctl07_ddValue',per]])}catch(e){if(parar)break;falta.push(`FIA ${ano} ${per}: ${e.message}`);continue}
           if(!r.exp){if(r.erro&&per==='ANUAL')falta.push(`FIA ${ano}: ${r.erro}`);continue}
-          const ents=enturmacoes(await exporta(r.exp,'CSV'));if(!ents.length){continue}
-          const tp=turmaPrincipal(ents);if(!tp){continue}
-          const nomeArq=`FIA ${ano}${per==='ANUAL'?'':per==='PRIMEIRO'?' 1º semestre':' 2º semestre'}${tp.serie?' - '+tp.serie+'ª série':''}${tp.turma?' - turma '+seguro(tp.turma):''}`;
-          await guarda(`${pasta}/${nomeArq}.xlsx`,await exporta(r.exp,'EXCELOPENXML'));if(pdf)await guarda(`${pasta}/${nomeArq}.pdf`,await exporta(r.exp,'PDF'));feito.push(nomeArq);log('  '+nomeArq);
-          if(tp.turma){const pa=per==='ANUAL'?'0':per==='PRIMEIRO'?'1':'2';try{const at=await ata(ano,pa,tp.turma);if(at.exp){const na=`ARF ${ano}${pa==='0'?'':' '+pa+'º semestre'} - turma ${seguro(tp.turma)}`;
-              await guarda(`${pasta}/${na}.xlsx`,await exporta(at.exp,'EXCELOPENXML'));if(pdf)await guarda(`${pasta}/${na}.pdf`,await exporta(at.exp,'PDF'));feito.push(na)}else falta.push(`Ata ${ano} turma ${tp.turma}: ${at.erro} (turma de outra escola?)`)}catch(e){falta.push(`Ata ${ano} turma ${tp.turma}: ${e.message}`)}}
+          const ents=enturmacoes(await exporta(r.exp,'CSV'));if(!ents.length)continue;const tp=turmaPrincipal(ents);if(!tp)continue;
+          const na=`FIA ${ano}${per==='ANUAL'?'':per==='PRIMEIRO'?' 1º semestre':' 2º semestre'}${tp.serie?' - '+tp.serie+'ª série':''}${tp.turma?' - turma '+seguro(tp.turma):''}`;
+          arqs.push([na+'.xlsx',await exporta(r.exp,'EXCELOPENXML')],[na+'.pdf',await exporta(r.exp,'PDF')]);feito.push(na);log('  '+na);
+          if(tp.turma){const pa=per==='ANUAL'?'0':per==='PRIMEIRO'?'1':'2';try{const at=await ata(ano,pa,tp.turma);
+              if(at.exp){if(!nome)nome=nomeNaAta(at.csv,mat);const nt=`ARF ${ano}${pa==='0'?'':' '+pa+'º semestre'} - turma ${seguro(tp.turma)}`;arqs.push([nt+'.xlsx',await exporta(at.exp,'EXCELOPENXML')],[nt+'.pdf',await exporta(at.exp,'PDF')]);feito.push(nt)}
+              else falta.push(`Ata ${ano} turma ${tp.turma}: ${at.erro} (turma de outra escola?)`)}catch(e){falta.push(`Ata ${ano} turma ${tp.turma}: ${e.message}`)}}
           if(per==='ANUAL')break}}
-      leia.push(`${a.nome||'(sem nome)'} - ${a.mat}`,...feito.map(x=>'  ok: '+x),...falta.map(x=>'  FALTA: '+x),'  ficha de matrícula: abra a ficha no Conexão e clique no favorito','')}
-    leia.push(parar?'Coleta interrompida pelo botão Parar.':'Coleta terminada.');
-    await guarda('Documentos historicos/LEIA-ME.txt',new Blob([leia.join('\r\n')],{type:'text/plain'}));log(parar?'Parado.':'Terminado. Agora a ficha de matrícula de cada aluno, ou já baixe o ZIP.')}
-  catch(e){log('Erro: '+e.message)}finally{$('coletar').disabled=false;$('parar').disabled=true;pacote()}};
-pacote();
+      const pasta='Documentos historicos/'+(nome?seguro(nome)+' - ':'')+mat;for(const [n,b] of arqs)await guarda(`${pasta}/${n}`,b);
+      if(!arqs.length)falta.push('nenhuma FIA de ensino médio encontrada');
+      leia.push(`${nome||'(nome não encontrado)'} - ${mat}`,...feito.map(x=>'  ok: '+x),...falta.map(x=>'  FALTA: '+x),'')}
+    leia.push(parar?'Interrompido pelo botão Parar.':'Terminado.');await guarda('Documentos historicos/LEIA-ME.txt',new Blob([leia.join('\r\n')],{type:'text/plain'}));
+    log(parar?'Parado.':'Terminado. Clique em Baixar ZIP.')}
+  catch(e){log('Erro: '+e.message)}finally{$('coletar').disabled=false;$('parar').disabled=true}};
 })();

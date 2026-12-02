@@ -302,19 +302,13 @@
     "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 1 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt)."
   },
   "coletor": {
-    "turmas": [
-      "1001-186959",
-      "2001-186959",
-      "3001-186959",
-      "EJA_GD_III01-186959",
-      "EJA_GD_IV01-186959"
+    "homonimos": [
+      "ANA PAULA DOS SANTOS FICTICIA20230000000003 · MAE UM FICTICIA · 01/01/2007",
+      "ANA PAULA DOS SANTOS FICTICIA20230000000004 · MAE DOIS FICTICIA · 05/09/2006"
     ],
-    "lista": [
-      "ALUNO REGULAR FICTICIO 20210000000001",
-      "ALUNA EJA FICTICIA 20220000000002"
-    ],
-    "sóRelatórios": true,
-    "abriuCadastro": false,
+    "adicionada": "20230000000004",
+    "salvouCadastro": false,
+    "sóRelatóriosEBusca": true,
     "zip": [
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.xlsx",

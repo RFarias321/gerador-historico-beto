@@ -35,16 +35,16 @@ code{background:var(--panel);padding:1px 5px;border-radius:4px}a{color:var(--acc
 <ol>
   <li>Entre no Conexão normalmente (usuário, senha e o código da imagem).</li>
   <li>Clique no favorito <b>Coletor do Conexão</b>. Abre um painel no canto da página.</li>
-  <li>Escolha o <b>ano</b> e o <b>período</b>, clique em <b>Listar turmas</b>, escolha a turma e clique em <b>Carregar alunos da ata</b>. Ou cole as matrículas, uma por linha.</li>
-  <li>Desmarque quem não precisa e clique em <b>Coletar FIAs e atas</b>. Ele vai sozinho, um relatório por vez. Pode deixar a aba aberta e fazer outra coisa. O botão <b>Parar</b> interrompe.</li>
-  <li><b>Ficha de matrícula</b> (opcional): abra a ficha de cada aluno no Conexão (<i>Imprimir Matrícula</i>) e clique no favorito nessa página. Ele guarda só nome, nascimento, nacionalidade, naturalidade, filiação e documento de identidade.</li>
-  <li>Volte ao painel e clique em <b>Baixar ZIP</b>. Arraste o ZIP no passo 1 do gerador: cada pasta vira um aluno no modo turma.</li>
-  <li>Clique em <b>Apagar pacote</b> no painel e apague o ZIP de Downloads quando terminar.</li>
+  <li>Cole as <b>matrículas</b>, uma por linha. Não sabe a matrícula? Digite o <b>nome</b> e clique em <b>Buscar</b>: se houver mais de um aluno com o mesmo nome, aparecem a matrícula, a mãe e o nascimento de cada um para você escolher.</li>
+  <li>Clique em <b>Gerar as pastas</b>. Ele vai sozinho, um relatório por vez, e monta uma pasta por aluno com as FIAs e as atas em Excel e PDF. Pode deixar a aba aberta e fazer outra coisa. O botão <b>Parar</b> interrompe.</li>
+  <li>Clique em <b>Baixar ZIP</b> e arraste o ZIP no passo 1 do gerador: cada pasta vira um aluno.</li>
+  <li>Quando terminar, clique em <b>Apagar o que foi baixado</b> no painel e apague o ZIP de Downloads.</li>
 </ol>
+<p><small>Ficha de matrícula (opcional): abra a ficha do aluno no Conexão (<i>Imprimir Matrícula</i>) e clique no favorito nessa página. Ele guarda só nome, nascimento, nacionalidade, naturalidade, filiação e documento de identidade.</small></p>
 
 <h2>Segurança</h2>
 <ul>
-  <li><b>Só leitura:</b> o coletor só abre as páginas de relatório (FIA e ata). Ele se recusa a abrir qualquer outra página e nunca toca no cadastro de alunos.</li>
+  <li><b>Só leitura:</b> o coletor só baixa das páginas de relatório (FIA e ata). Na busca por nome, ele usa a pesquisa da página Alunos apenas para pesquisar: nunca aperta salvar, confirmar ou qualquer outro botão.</li>
   <li><b>Devagar:</b> um pedido por vez, com pausa de 1,5 segundo entre eles, e botão Parar.</li>
   <li><b>Nada sai do computador:</b> os arquivos vão do Conexão direto para este navegador. Não há IA, não há servidor nosso, a senha não é vista nem guardada.</li>
   <li><b>Código aberto:</b> o código está no repositório do gerador (<code>coletor/coletor-conexao.js</code>), com número de versão.</li>

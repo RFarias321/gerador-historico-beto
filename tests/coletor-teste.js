@@ -34,17 +34,22 @@ module.exports=async function(browser,fx){
       if(f==='CSV')return r.fulfill({contentType:'text/csv',body:t==='fia'?csvFia(mat,ano,per):csvAta()});
       if(f==='PDF')return r.fulfill({contentType:'application/pdf',body:'%PDF-1.4 falso'});
       return r.fulfill({contentType:'application/octet-stream',body:fs.readFileSync(fx('FIA_2021.xlsx'))})}
-    if(/Alunos\.aspx$/.test(u.pathname))return r.fulfill({status:500,body:'o coletor nao pode abrir o cadastro'});
+    if(/Alunos\.aspx$/.test(u.pathname)){if(m!=='GET')return r.fulfill({status:500,body:'o coletor nao pode enviar nada ao cadastro'});
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:`<html><body><form><input id="ctl00_cphFormulario_tseAluno_filter0"><button type="button" id="ctl00_cphFormulario_tseAluno_filterButton">Pesquisar</button>
+        <button type="button" id="ctl00_cphFormulario_btnSalvar" onclick="document.title='SALVOU'">Salvar</button><table id="grade"><tr><th>Matrícula</th><th>Nome</th></tr></table></form>
+        <script>document.getElementById('ctl00_cphFormulario_tseAluno_filterButton').onclick=()=>{setTimeout(()=>{const t=document.getElementById('grade');const q=document.getElementById('ctl00_cphFormulario_tseAluno_filter0').value.toUpperCase();
+          if(q.includes('ANA PAULA'))t.innerHTML+='<tr><td>20230000000003</td><td>ANA PAULA DOS SANTOS FICTICIA</td><td>MAE UM FICTICIA</td><td>01/01/2007</td></tr><tr><td>20230000000004</td><td>ANA PAULA DOS SANTOS FICTICIA</td><td>MAE DOIS FICTICIA</td><td>05/09/2006</td></tr>'},300)}</script></body></html>`})}
     return r.fulfill({status:404,body:''})});
   const codigo=fs.readFileSync(path.join(__dirname,'..','coletor','coletor-conexao.js'),'utf8');
   await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true;try{indexedDB.deleteDatabase('coletor-historico')}catch(e){}});
-  await pg.addScriptTag({content:codigo});await pg.waitForSelector('#ano');
-  await pg.fill('#ano','2023');await pg.click('#turmas');await pg.waitForSelector('#turma:not([hidden])');
-  const turmas=await pg.$$eval('#turma option',o=>o.map(x=>x.textContent));
-  await pg.click('#carrega');await pg.waitForFunction(()=>true);await pg.waitForSelector('#lista:not([hidden]) input');
-  const lista=await pg.$$eval('#lista label',l=>l.map(x=>x.textContent.trim()));
-  await pg.click('#coletar');await pg.waitForFunction(()=>{const h=document.querySelector('div');return true});
-  for(let i=0;i<400;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t))break;await pg.waitForTimeout(100)}
+  await pg.addScriptTag({content:codigo});await pg.waitForSelector('#mats');
+  // busca por nome com homônimos: aparecem matrícula e mãe para escolher
+  await pg.fill('#nome','Ana Paula dos Santos');await pg.click('#buscar');await pg.waitForSelector('#res button');
+  const homonimos=await pg.$$eval('#res > div',d=>d.map(x=>x.textContent.replace(/Adicionar$/,'').trim()));
+  await pg.click('#res > div:nth-of-type(2) button');const salvouCadastro=await pg.evaluate(()=>{const f=document.getElementById('__coletor_busca');return f&&f.contentDocument.title==='SALVOU'});
+  const adicionada=await pg.$eval('#mats',e=>e.value);
+  await pg.fill('#mats','20210000000001\n20220000000002');await pg.click('#coletar');
+  for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t))break;await pg.waitForTimeout(100)}
   const log=await pg.$eval('#log',e=>e.textContent);
   // ficha de matrícula: o secretário abre a ficha e clica no favorito de novo
   await pg.goto(HOST+'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave=MTIz');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForTimeout(500);
@@ -56,6 +61,6 @@ module.exports=async function(browser,fx){
     for(let i=0;i<n;i++){const nl=buf.readUInt16LE(p+28),off=buf.readUInt32LE(p+42),nome=buf.slice(p+46,p+46+nl).toString('utf8');nomes.push(nome);
       if(/aluno\.json$/.test(nome)){const ln=buf.readUInt16LE(off+26),sz=buf.readUInt32LE(off+18);json=JSON.parse(buf.slice(off+30+ln,off+30+ln+sz).toString('utf8'))}p+=46+nl}}
   await ctx.close();
-  return {turmas,lista,
-    sóRelatórios:pedidos.every(p=>/\/Relatorio\/|Inicio\.aspx|FichaConfirmacao\.aspx/.test(p)),abriuCadastro:pedidos.some(p=>/Alunos\.aspx/.test(p)),
+  return {homonimos,adicionada,salvouCadastro,
+    sóRelatóriosEBusca:pedidos.every(p=>/\/Relatorio\/|Inicio\.aspx|FichaConfirmacao\.aspx|Alunos\.aspx/.test(p)),
     zip:nomes.sort(),ficha:json&&json.aluno,fichaSemCpfEndereco:!!json&&!/529\.982|RUA FICTICIA/.test(JSON.stringify(json)),terminou:/Terminado/.test(log)}};
