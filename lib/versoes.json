@@ -1,7 +1,24 @@
 {
-  "jspdf": { "versao": "3.0.3", "fonte": "npm" },
-  "jszip": { "versao": "3.10.1", "fonte": "npm" },
-  "pdfjs-dist": { "versao": "3.11.174", "fonte": "npm", "obs": "mantido na 3.x com isEvalSupported:false (a 4.x exige mudar o carregamento)" },
-  "tesseract.js": { "versao": "6.0.1", "fonte": "npm" },
-  "xlsx": { "versao": "0.20.3", "fonte": "sheetjs", "obs": "SheetJS oficial (cdn.sheetjs.com); no npm parou na 0.18.5, que tem falhas" }
+  "jspdf": {
+    "versao": "4.2.1",
+    "fonte": "npm"
+  },
+  "jszip": {
+    "versao": "3.10.2",
+    "fonte": "npm"
+  },
+  "pdfjs-dist": {
+    "versao": "3.11.174",
+    "fonte": "npm",
+    "obs": "mantido na 3.11 com isEvalSupported:false (corrige a falha CVE-2024-4367). A 4.x em diante exige Chrome 119+, e computadores de escola com Windows 7 param no Chrome 109; trocar só quando a rede não tiver mais esses computadores."
+  },
+  "tesseract.js": {
+    "versao": "7.0.0",
+    "fonte": "npm"
+  },
+  "xlsx": {
+    "versao": "0.20.3",
+    "fonte": "sheetjs",
+    "obs": "SheetJS oficial (cdn.sheetjs.com); no npm parou na 0.18.5, que tem falhas"
+  }
 }

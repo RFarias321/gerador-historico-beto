@@ -6,10 +6,10 @@ Os textos completos das licenças estão na pasta `licencas/`. As versões em us
 | Componente | Versão | Uso | Licença | Arquivo |
 |---|---|---|---|---|
 | SheetJS (xlsx) | 0.20.3 | ler e gerar planilhas Excel | Apache-2.0 | `licencas/sheetjs.txt` |
-| jsPDF | 3.0.3 | gerar PDFs | MIT | `licencas/jspdf.txt` |
-| JSZip | 3.10.1 | abrir e montar arquivos .xlsx | MIT (ou GPLv3, à escolha) | `licencas/jszip.txt` |
+| jsPDF | 4.2.1 | gerar PDFs | MIT | `licencas/jspdf.txt` |
+| JSZip | 3.10.2 | abrir e montar arquivos .xlsx | MIT (ou GPLv3, à escolha) | `licencas/jszip.txt` |
 | pdf.js (pdfjs-dist) | 3.11.174 | ler PDFs (com `isEvalSupported:false`) | Apache-2.0 | `licencas/pdfjs.txt` |
-| Tesseract.js e tesseract-core | 6.0.1 | OCR de fotos e PDFs escaneados | Apache-2.0 | `licencas/tesseract-js.txt` |
+| Tesseract.js e tesseract-core | 7.0.0 | OCR de fotos e PDFs escaneados | Apache-2.0 | `licencas/tesseract-js.txt` |
 | Dados de idioma português (tessdata) | — | OCR | Apache-2.0 | `licencas/tesseract-js.txt` |
 | Carlito | — | fonte do histórico (métrica do Calibri) | SIL OFL 1.1 | `licencas/fonte-carlito.txt` |
 | Liberation Sans | 2.x | fonte das fichas (métrica do Arial) | SIL OFL 1.1 | `licencas/fonte-liberation.txt` |
