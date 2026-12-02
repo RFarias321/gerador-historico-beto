@@ -214,3 +214,54 @@ table.g tbody tr:hover td{background:var(--paper)}
 .linklike{background:none;border:0;padding:0;color:var(--accent-2,#1b5fa8);text-decoration:underline;cursor:pointer;font:inherit}
 #confpol .form{margin-bottom:8px}#confpol #cp-trav{margin-bottom:8px}#cp-info b.ok{color:var(--ok,#2e7d32)}#cp-info b.w{color:var(--warn-ink,#8a5a00)}
 .rm-opt.small{font-size:.8rem}
+
+/* ===== Tema 2.8 · "papel e ardósia": fundo de papel claro, cartões brancos arredondados, tinta azul-ardósia e verde-sálvia.
+   Só a tela muda; o histórico, o Excel e o PDF continuam idênticos ao modelo oficial. ===== */
+:root{
+  --paper:#f5f3ef; --sheet:#ffffff; --ink:#25282d; --muted:#6a6e76; --line:#e6e2da;
+  --accent:#3e5c76; --accent-2:#2b4459; --accent-soft:#edf2f6; --sage:#3f6b53; --sage-soft:#e8f1eb;
+  --warn:#8a5912; --warn-bg:#faf0dd; --bad:#a23d37; --bad-bg:#f9e8e6; --ok:#2a6f4d; --ok-bg:#e6f1ea;
+  --band:#ffffff; --band-ink:#25282d; --band-muted:#6a6e76; --gold:#3f6b53;
+  --r:14px; --shadow:0 1px 2px rgba(40,34,24,.04),0 8px 24px rgba(40,34,24,.07);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#16181b; --sheet:#1f2226; --ink:#eceae6; --muted:#a4a6ab; --line:#33373d;
+  --accent:#a3bcd1; --accent-2:#cddbe7; --accent-soft:#263039; --sage:#8fbea0; --sage-soft:#1c2d23;
+  --warn:#e8b56b; --warn-bg:#33280f; --bad:#ef9a93; --bad-bg:#3a1e1c; --ok:#88d0a7; --ok-bg:#173022;
+  --band:#1f2226; --band-ink:#eceae6; --band-muted:#a4a6ab; --gold:#8fbea0;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{
+  --paper:#16181b; --sheet:#1f2226; --ink:#eceae6; --muted:#a4a6ab; --line:#33373d;
+  --accent:#a3bcd1; --accent-2:#cddbe7; --accent-soft:#263039; --sage:#8fbea0; --sage-soft:#1c2d23;
+  --warn:#e8b56b; --warn-bg:#33280f; --bad:#ef9a93; --bad-bg:#3a1e1c; --ok:#88d0a7; --ok-bg:#173022;
+  --band:#1f2226; --band-ink:#eceae6; --band-muted:#a4a6ab; --gold:#8fbea0;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28)}
+body{font-size:15px;line-height:1.5}
+/* cabeçalho: cartão claro, linha sálvia, sem faixa escura */
+header.top{border:1px solid var(--line);border-top:0;border-bottom:3px solid var(--sage);border-radius:0 0 20px 20px;box-shadow:var(--shadow)}
+header.top .crest{filter:none}
+header.top .eyebrow{color:var(--sage)}
+.lock{background:var(--sage-soft);border-color:transparent;color:var(--ink)}
+.howto{border-color:var(--line);color:var(--ink)}
+header.top .seg{background:var(--paper);border-color:var(--line)}
+header.top .seg button[aria-pressed="true"]{background:var(--accent);color:var(--sheet)}
+/* cartões e campos */
+section.card{border-radius:20px;border-color:var(--line);box-shadow:var(--shadow);padding:22px 24px}
+input,select,textarea{border-radius:10px;padding:9px 11px}
+.drop{border-radius:18px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft)}
+.readmode{border-radius:14px}
+.preview{border-radius:20px;background:var(--sheet);border:1px solid var(--line)}
+.mdl,.toast{border-radius:18px}
+/* botões: cantos macios; principal em tinta escura, como no Presente */
+.btn{border-radius:12px;border-color:var(--line);color:var(--ink);text-decoration:none}
+.btn:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
+.actions .btn{border-radius:14px;padding:13px 14px}
+#dl-xlsx{background:var(--ok);border-color:var(--ok);color:var(--sheet)}
+#dl-pdf{background:var(--bad);border-color:var(--bad);color:var(--sheet)}
+#btn-print{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.packrow #btn-pack{border-color:var(--accent);color:var(--accent-2)}
+.chip{border-radius:999px;letter-spacing:.04em}
+.regras-faixa{border-radius:14px;border-width:1px}
+#confpol{border-radius:20px}
+.lock svg,.lock img{flex:none}
