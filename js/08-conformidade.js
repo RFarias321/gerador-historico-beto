@@ -26,6 +26,7 @@ function checksRegras(st){const out=[];const L=LABELS[st.mode];
   st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i),s=String(P.sit||'');if(!y||!s)return;
     if((y===2020||y===2021)&&!/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
     if(y>=2022&&/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "PROMOVIDO". Pela regra R3, a partir de 2022 é APROVADO. Confira.`,'#places'])});
+  if(typeof escConfigurada==='function'&&!escConfigurada())out.push(['w','Dados da escola vazios: no item 6, digite o código do censo da escola. Nome, endereço e município se preenchem sozinhos.','#es-censo']);
   const nv=notasVazias(st);if(nv.length)out.push(['w',`${nv.length} nota(s) vazia(s) com carga horária. Pela regra R1, use o travessão (—), salvo ciclo único registrado. Há um botão no aviso de regras, no topo da coluna da direita.`,'#grades']);
   return out}
 function porTravessao(){for(const [si,p] of notasVazias(state))state.subjects[si].g[p].nota='—';renderAll();schedulePreview();renderChecks()}
@@ -117,7 +118,7 @@ function incluirMatricula(){try{return localStorage.getItem(MAT_PACK)==='1'}catc
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='mat-pack'){try{localStorage.setItem(MAT_PACK,e.target.checked?'1':'0')}catch(_){}}});
 
 function initConformidade(){const c=$('#mat-pack');if(c)c.checked=incluirMatricula();
-  const _rc=renderChecks;renderChecks=function(){_rc.apply(this,arguments);try{renderConfPol()}catch(e){console.warn(e)}};renderConfPol()}
+  const _rc=renderChecks;renderChecks=function(){try{autoEscola()}catch(e){console.warn(e)}_rc.apply(this,arguments);try{renderConfPol()}catch(e){console.warn(e)}};renderConfPol()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initConformidade,{once:true});else initConformidade();
 
 /* ---------- ZIP e pastas com vários alunos (ex.: o ZIP do Coletor do Conexão) ----------
@@ -159,3 +160,23 @@ aceitarArquivos=async function(lista,dePasta){
   if(!docs.length){setStatus((dePasta?'Nenhum documento na pasta ou no ZIP (PDF, Excel ou foto).':'Nenhum arquivo aceito.')+(extra?' '+extra+'.':''),true);return}
   if(dePasta){const {soltos,grupos}=gruposPorAluno(docs);if(!soltos&&grupos.length>=2){await importarTurmaDePastas(grupos);if(extra)setStatus($('#status').textContent+' '+extra[0].toUpperCase()+extra.slice(1)+'.');return}}
   await handleFiles(docs);if(dePasta)setStatus(`Pasta lida: ${docs.length} documento(s)${extra?'; '+extra:''}. Confira os dados do aluno.`)};
+
+/* ---------- várias escolas: configuração automática e portátil ---------- */
+const escConfigurada=()=>!!(esc.censo||esc.nome||esc.curto);
+/* primeiro uso: a escola vem do censo da FIA do último ano (lista pública do INEP) */
+function autoEscola(){if(escConfigurada()||!state||state.example)return;const P=escolaDaFicha();const x=P&&escolaPorCenso(P.censo);if(!x)return;
+  aplicarEscola(x);setStatus(`Escola preenchida pelo censo da ficha: ${x.curto}. Confira no item 6 e complete o que faltar (decreto, D.O., U.A.).`)}
+/* configuração da escola num arquivo: para outro computador da secretaria ou para a próxima versão */
+async function exportarConfig(){const cfg={app:'gerador-historico-beto',kind:'config',v:1,salvo:new Date().toISOString(),esc,sig,depano:regraAnoDep(),regras:regrasValidacao(),matPack:incluirMatricula(),
+    chmin:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('hist.chmin.')).map(k=>[k,localStorage.getItem(k)]))};
+  await saveBlob(`Configuracao_${slug(esc.curto||'escola')}.historico-config.json`,new Blob([JSON.stringify(cfg,null,1)],{type:'application/json'}));
+  setStatus('Configuração exportada. Ela tem os nomes e matrículas de quem assina, mas nenhum dado de aluno. Abra esse arquivo no passo 1 do outro computador.')}
+function importarConfig(c){esc=Object.assign({},DEFAULT_ESC,c.esc||{});store.set('hist.esc',esc);sig=Object.assign({},DEFAULT_SIG,c.sig||{});store.set('hist.sig',sig);
+  try{if(c.depano)localStorage.setItem('hist.depano',c.depano);if(c.regras)localStorage.setItem(REGRAS_VAL,JSON.stringify(c.regras));localStorage.setItem(MAT_PACK,c.matPack?'1':'0');for(const [k,v] of Object.entries(c.chmin||{}))if(/^hist\.chmin\./.test(k))localStorage.setItem(k,v)}catch(_){}
+  renderSig();try{renderPlaces()}catch(_){}renderChecks();schedulePreview();setStatus(`Configuração da escola ${esc.curto||''} importada.`)}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='cfg-exportar')exportarConfig()});
+{const _os=openSaved;openSaved=async function(file){let raw=null;try{raw=JSON.parse(await file.text())}catch(_){}
+  if(raw&&raw.app==='gerador-historico-beto'&&raw.kind==='config'){const ok=escConfigurada()&&esc.censo!==((raw.esc||{}).censo)?await askModal(`<h3>Trocar a configuração da escola?</h3><p>Os dados de ${esc_(esc.curto)} serão trocados pelos de ${esc_((raw.esc||{}).curto||'outra escola')}.</p>`,[{label:'Cancelar',value:false},{label:'Trocar',value:true,primary:true}]):true;if(ok)importarConfig(raw);return true}
+  /* coletor: U.A. da escola (vem do código da turma na ata) */
+  if(raw&&raw.app==='coletor-conexao'&&raw.escola&&raw.escola.ua&&!raw.aluno){if(!esc.ua&&(!esc.censo||!raw.escola.censo||raw.escola.censo===esc.censo)){esc.ua=String(raw.escola.ua);store.set('hist.esc',esc);renderSig()}return true}
+  return _os(file)}}

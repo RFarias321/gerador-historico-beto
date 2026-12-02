@@ -318,6 +318,7 @@
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 1º semestre - 3ª série - turma EJA_GD_III01.xlsx",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.xlsx",
+      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/coletor.json",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.xlsx",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2022 - turma 2001.pdf",
@@ -331,6 +332,7 @@
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.xlsx",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/aluno.json",
+      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/coletor.json",
       "Documentos historicos/LEIA-ME.txt"
     ],
     "ficha": {
@@ -347,6 +349,29 @@
     },
     "fichaSemCpfEndereco": true,
     "terminou": true
+  },
+  "variasEscolas": {
+    "antes": {
+      "nome": "",
+      "censo": ""
+    },
+    "depois": {
+      "nome": "COLÉGIO ESTADUAL OSWALDO TEIXEIRA",
+      "curto": "CE OSWALDO TEIXEIRA",
+      "endereco": "RUA MILÃO 95",
+      "decreto": "32.416",
+      "ua": "186959",
+      "censo": "33140049",
+      "assinatura": "Colégio Estadual Oswaldo Teixeira"
+    },
+    "importada": {
+      "curto": "CE OSWALDO TEIXEIRA",
+      "decreto": "32.416",
+      "ua": "186959",
+      "secretario": "Sec Ficticio",
+      "depano": "cumpriu"
+    },
+    "uaColetor": "186959"
   },
   "tipoDoUltimoAno": {
     "regularDepoisEja": "eja | 2021,2023,2024,2024",

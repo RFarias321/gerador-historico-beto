@@ -1,6 +1,6 @@
 /* Gerador de Histórico do Beto — telas */
 /* ===== v2: usabilidade, conferência e segurança ===== */
-const APP_VERSION='2.6',APP_DATA='01/12/2026';
+const APP_VERSION='2.7',APP_DATA='02/12/2026';
 /* janela simples dentro da página (funciona também onde confirm() é bloqueado) */
 function askModal(html,buttons,opts){opts=opts||{};return new Promise(res=>{const bg=document.createElement('div');bg.className='mdl-bg';
   bg.innerHTML=`<div class="mdl${opts.wide?' wide':''}" role="dialog" aria-modal="true"><div class="mdl-body">${html}</div><div class="mdl-foot">${buttons.map((b,i)=>`<button type="button" class="btn ${b.primary?'primary':''} small" data-mi="${i}">${esc_(b.label)}</button>`).join('')}</div></div>`;
@@ -238,6 +238,7 @@ function escolaPorCenso(c){c=String(c||'').replace(/\D/g,'');if(c.length!==8||ty
 function aplicarEscola(e){const old=Object.assign({},esc);const mesma=_nk(old.curto)===_nk(e.curto);
   esc=Object.assign({},esc,{nome:e.nome,curto:e.curto,endereco:e.endereco,municipio:e.municipio,uf:e.uf,cep:e.cep,censo:e.censo});
   if(mesma){for(const k of ['nome','endereco'])esc[k]=old[k]||esc[k]}else{esc.decreto='';esc.do='';esc.ua=''}
+  {const c=ESC_COMPLEMENTO[e.censo];if(c)for(const k in c)if(!mesma||!old[k])esc[k]=c[k]}
   state.periods.forEach(P=>{if(P.escola===old.curto)P.escola=esc.curto;if(P.municipio===`${old.municipio}/${old.uf}`)P.municipio=`${esc.municipio}/${esc.uf}`});
   if(old.municipio&&state.dataLocal&&state.dataLocal.startsWith(titleCase(old.municipio)+','))state.dataLocal=state.dataLocal.replace(titleCase(old.municipio),titleCase(esc.municipio));
   store.set('hist.esc',esc);if(!mesma){for(const w of ['sec','dir'])sig[w]=Object.assign({},sig[w],{escola:e.unid});store.set('hist.sig',sig)}

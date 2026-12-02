@@ -154,6 +154,17 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         await x.evaluate(()=>window.__p);await x.waitForTimeout(500);
         return x.evaluate(()=>({turma:!!(TURMA&&TURMA.on),alunos:TURMA.alunos.map(w=>({pasta:w.nome,ensino:w.state.mode,anos:w.state.periods.map(p=>p.ano).filter(Boolean),docs:w.files.length,mae:w.state.aluno.mae||''})).sort((a,b)=>a.ensino.localeCompare(b.ensino)),status:document.querySelector('#status').textContent}))})();
       if(!SMOKE)res.coletor=await require('./coletor-teste.js')(browser,fx);
+      res.variasEscolas=await (async()=>{const x=await newPage(browser);await x.evaluate(()=>{localStorage.removeItem('hist.esc');localStorage.removeItem('hist.sig')});await x.reload();await esperar(x,()=>typeof READY!=='undefined'&&READY);
+        const antes=await x.evaluate(()=>({nome:esc.nome,censo:esc.censo}));
+        await x.setInputFiles('#file',REG);await idle(x);await x.waitForTimeout(600);
+        const depois=await x.evaluate(()=>({nome:esc.nome,curto:esc.curto,endereco:esc.endereco,decreto:esc.decreto,ua:esc.ua,censo:esc.censo,assinatura:sig.dir.escola}));
+        const cfg=await x.evaluate(()=>JSON.stringify({app:'gerador-historico-beto',kind:'config',v:1,esc,sig:{sec:Object.assign({},sig.sec,{nome:'Sec Ficticio'}),dir:sig.dir},depano:'cumpriu'}));
+        const y=await newPage(browser);await y.evaluate(()=>{localStorage.clear()});await y.reload();await esperar(y,()=>typeof READY!=='undefined'&&READY);
+        await y.evaluate(async c=>{await openSaved(new File([c],'config.historico-config.json'))},cfg);
+        await y.evaluate(async()=>{await openSaved(new File([JSON.stringify({app:'coletor-conexao',versao:1,escola:{ua:'999999'}})],'coletor.json'))});
+        const importada=await y.evaluate(()=>({curto:esc.curto,decreto:esc.decreto,ua:esc.ua,secretario:sig.sec.nome,depano:localStorage.getItem('hist.depano')}));
+        await y.evaluate(()=>{esc.ua='';localStorage.clear()});await y.evaluate(async()=>{await openSaved(new File([JSON.stringify({app:'coletor-conexao',versao:1,escola:{ua:'186959'}})],'coletor.json'))});
+        const uaColetor=await y.evaluate(()=>esc.ua);await x.evaluate(()=>localStorage.clear());return {antes,depois,importada,uaColetor}})();
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano

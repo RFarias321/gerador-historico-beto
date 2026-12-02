@@ -64,9 +64,12 @@ const CLASSIF='CLASSIFICADO (OBS.)';
 const SIT=['','APROVADO','APROV. C/DEP','PROMOV',CLASSIF,'REP FREQ','REP NOTA'];
 const ALIAS={ARTES:'ARTE',EDFISICA:'EDUCACAOFISICA',EDUCACAOFISICAI:'EDUCACAOFISICA',INGLES:'LINGUAINGLESA',LINGUAESTRANGEIRAINGLES:'LINGUAINGLESA',LINGUAESTRANGEIRAMODERNAINGLES:'LINGUAINGLESA',PORTUGUES:'LINGUAPORTUGUESALITERATURA',LINGUAPORTUGUESA:'LINGUAPORTUGUESALITERATURA',LINGUAPORTUGUESAELITERATURA:'LINGUAPORTUGUESALITERATURA',LITERATURA:'LINGUAPORTUGUESALITERATURA',PORTUGUESLITERATURA:'LINGUAPORTUGUESALITERATURA',MATEMATICAI:'MATEMATICA'};
 /* Nomes e matrículas de quem assina NÃO ficam no código público: cada escola preenche no item 6 (fica salvo no navegador). */
-const DEFAULT_SIG={sec:{nome:'',mat:'',id:'',cargo:'Secretário(a) Escolar',escola:'Colégio Estadual Oswaldo Teixeira'},dir:{nome:'',mat:'',id:'',cargo:'Diretor(a) Geral',escola:'Colégio Estadual Oswaldo Teixeira'}};
+const DEFAULT_SIG={sec:{nome:'',mat:'',id:'',cargo:'Secretário(a) Escolar',escola:''},dir:{nome:'',mat:'',id:'',cargo:'Diretor(a) Geral',escola:''}};
 const ALUNO_FIELDS=[['nome','Nome do aluno','wide'],['matricula','Nº matrícula'],['nascimento','Data de nascimento','','dd/mm/aaaa'],['nacionalidade','Nacionalidade'],['naturalidade','Naturalidade'],['mae','Filiação — mãe','wide'],['pai','Filiação — pai','wide'],['identidade','Identidade'],['orgao','Órgão expedidor'],['expedicao','Data de expedição','','dd/mm/aaaa']];
-const DEFAULT_ESC={nome:'COLÉGIO ESTADUAL OSWALDO TEIXEIRA',curto:'CE OSWALDO TEIXEIRA',endereco:'RUA MILÃO 95',municipio:'RIO DE JANEIRO',uf:'RJ',cep:'21311-430',decreto:'32.416',do:'17/12/2002',ua:'186959',censo:'33140049'};
+/* escola: em branco no site público. No primeiro documento, a escola é preenchida pelo censo da FIA (lista do INEP).
+   Complementos que o censo não tem (decreto, D.O., U.A., acentos) ficam em ESC_COMPLEMENTO, por código do censo. */
+const DEFAULT_ESC={nome:'',curto:'',endereco:'',municipio:'',uf:'RJ',cep:'',decreto:'',do:'',ua:'',censo:''};
+const ESC_COMPLEMENTO={'33140049':{nome:'COLÉGIO ESTADUAL OSWALDO TEIXEIRA',endereco:'RUA MILÃO 95',decreto:'32.416',do:'17/12/2002',ua:'186959'}};
 const ESC_FIELDS=[['nome','Nome completo da escola','wide'],['curto','Nome curto (tabela “Onde cursou”)'],['endereco','Endereço','wide'],['municipio','Município'],['uf','UF'],['cep','CEP'],['decreto','Decreto nº'],['do','D.O. (data)'],['ua','U.A.'],['censo','Censo Escolar']];
 let esc=Object.assign({},DEFAULT_ESC,store.get('hist.esc')||{});
 let state,sig=Object.assign({},DEFAULT_SIG,store.get('hist.sig')||{});
@@ -1314,7 +1317,7 @@ document.addEventListener('click',e=>{
   else if(d.usediff!=null){const [i,j]=d.usediff.split(',').map(Number);const f=files[i],x=f.diff[j];state.aluno[x.k]=x.v;if(x.ocr){state.ocrFields=state.ocrFields||{};state.ocrFields[x.k]=1}f.diff.splice(j,1);renderFiles();renderAluno()}
   else if(b.id==='add-subj'){state.subjects.push({name:'',g:Array.from({length:nPer()},blankG)});renderGrades();const el=$('#sn-'+(state.subjects.length-1));if(el)el.focus()}
   else if(b.id==='apikey-clear'){try{localStorage.removeItem('hist.apikey')}catch(e){}$('#apikey').value='';setStatus('Chave da API apagada deste navegador.');return}
-  else if(b.id==='esc-reset'){esc=Object.assign({},DEFAULT_ESC);store.set('hist.esc',esc);renderSig()}
+  else if(b.id==='esc-reset'){esc=Object.assign({},DEFAULT_ESC);store.set('hist.esc',esc);renderSig();try{renderPlaces()}catch(_){}}
   else if(b.id==='add-dep'){state.deps.push({ano:'',disc:'',nota:''});renderDeps()}
   else if(b.id==='btn-new'){resetAll()}
   else if(b.id==='btn-reset'){
