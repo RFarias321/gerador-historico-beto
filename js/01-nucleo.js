@@ -6,6 +6,8 @@ const N=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().r
 const esc_=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const colL=c=>{let s='';while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=(c-m-1)/26}return s};
 const PH='(preencher)';
+/* número de uma célula: no Excel vale o valor numérico guardado (92.547 é 92,547, não 92 mil) */
+const numT=t=>t&&typeof t.raw==='number'&&isFinite(t.raw)?t.raw:num(t&&t.t);
 function num(v){
   if(v==null)return null;
   if(typeof v==='number')return isFinite(v)?v:null;
@@ -805,7 +807,7 @@ function parseTable(rows,isPdf){
     const vals={};
     for(const t of T){if(nameT.includes(t))continue;let best=null,bd=1e9;for(const a of anchors){const d=Math.abs(a.xc-t.xc);if(d<bd){bd=d;best=a}}
       if(!best||(isPdf&&bd>40)||(!isPdf&&bd>tol))continue;
-      const key=best.k;const v=key==='sit'?t.t:num(t.t);if(v==null)continue;if(vals[key]==null)vals[key]=v}
+      const key=best.k;const v=key==='sit'?t.t:numT(t);if(v==null)continue;if(vals[key]==null)vals[key]=v}
     if(!name){if(subs.length&&vals.freq!=null&&Object.keys(vals).length<=3)subs.freqGlobal=vals.freq;continue}
     if(!Object.keys(vals).length){if(isPdf&&subs.length&&!/\d/.test(name)&&name===name.toUpperCase()&&name.length<40&&i-1>=start)subs[subs.length-1].name+=' '+name;continue}
     subs.push(Object.assign({name},vals));
@@ -866,14 +868,14 @@ function parseHistPdf(rows){
     if(k==='TOTAL')break;if(/^(NOTA|CH|DISCIPLINAS|ANO)$/.test(k))continue;
     const cn=canon(nm);const s={name:cn.idx<999?cn.name:nm,g:P.map(()=>blankG())};
     let tot=null;
-    for(const t of T){if(t.x1<firstX)continue;const c=near(t.xc,cols);if(!c)continue;const v=num(t.t);if(c.k==='t'){tot=v;continue}if(c.k==='n')s.g[c.p].nota=v!=null?fmtIn(v):t.t;else s.g[c.p].ch=v!=null?fmtIn(v):t.t}
+    for(const t of T){if(t.x1<firstX)continue;const c=near(t.xc,cols);if(!c)continue;const v=numT(t);if(c.k==='t'){tot=v;continue}if(c.k==='n')s.g[c.p].nota=v!=null?fmtIn(v):t.t;else s.g[c.p].ch=v!=null?fmtIn(v):t.t}
     if(!s.g.some(g=>g.nota!==''||g.ch!==''))continue;
     const bad=s.g.filter(g=>g.ch!==''&&num(g.ch)==null);
     if(tot!=null&&bad.length===1){const known=s.g.reduce((a,g)=>a+(num(g.ch)||0),0);const v=tot-known;if(v>0&&v%20===0){bad[0].ch=fmtIn(v);bad[0].pad=true}}
     else if(bad.length){const ok=s.g.map(g=>num(g.ch)).filter(v=>v!=null);for(const g of bad){if(ok.length){g.ch=fmtIn(ok[0]);g.pad=true}}}
     res.subjects.push(s)}
   for(;i<rows.length;i++){const T=rows[i].toks;const nm=T.filter(t=>t.x1<firstX).map(t=>t.t).join(' ');const k=N(nm);
-    if(/FREQUENCIA/.test(k))for(const t of T){if(t.x1<firstX||t.xc>totX-20)continue;const m=near(t.xc,mids);let f=num(t.t);if(f!=null){if(f<=1)f*=100;res.periods[m.p].freq=fmtIn(+f.toFixed(2))}}
+    if(/FREQUENCIA/.test(k))for(const t of T){if(t.x1<firstX||t.xc>totX-20)continue;const m=near(t.xc,mids);let f=numT(t);if(f!=null){if(f<=1)f*=100;res.periods[m.p].freq=fmtIn(+f.toFixed(2))}}
     if(/SITUACAO/.test(k)){for(const t of T){if(t.x1<firstX||t.xc>totX-20)continue;const m=near(t.xc,mids);res.periods[m.p].sit=mapSit(t.t)||t.t.trim()}
       const parts=P.map(()=>[]);for(const rr of [rows[i-1],rows[i],rows[i+1]]){if(!rr)continue;if(rr.toks.some(t=>t.x1<firstX&&!/SITUACAO/.test(N(t.t))))continue;for(const t of rr.toks){if(t.x1<firstX||t.xc>totX-20)continue;const m=near(t.xc,mids);parts[m.p].push(t.t)}}
       parts.forEach((ps,pi)=>{const j=ps.join(' ');if(/CLASSIFICAD/i.test(j))res.periods[pi].sit=mapSit(j)});
@@ -902,7 +904,7 @@ function parseHist(rows){
   const at=(r,c)=>{const t=r.toks.find(q=>q.xc===c);return t?t:null};
   let i=h+3;
   for(;i<rows.length;i++){const nm=at(rows[i],disc.xc);if(!nm)continue;const k=N(nm.t);if(k==='TOTAL')break;
-    const s={name:nm.t,g:[]};for(let p=0;p<n;p++){const a=at(rows[i],ycols[p]-1),b=at(rows[i],ycols[p]);s.g.push({nota:a?fmtIn(num(a.t)??a.t):'',ch:b?fmtIn(num(b.t)??b.t):'',media:null,pad:false})}res.subjects.push(s)}
+    const s={name:nm.t,g:[]};for(let p=0;p<n;p++){const a=at(rows[i],ycols[p]-1),b=at(rows[i],ycols[p]);s.g.push({nota:a?fmtIn(numT(a)??a.t):'',ch:b?fmtIn(numT(b)??b.t):'',media:null,pad:false})}res.subjects.push(s)}
   for(;i<rows.length;i++){const nm=at(rows[i],disc.xc);if(!nm)continue;const k=N(nm.t);
     if(/FREQUENCIA/.test(k))for(let p=0;p<n;p++){const a=at(rows[i],ycols[p]-1);if(a){let f=num(a.raw??a.t);if(f!=null&&f<=1)f*=100;res.periods[p].freq=f!=null?fmtIn(+f.toFixed(2)):''}}
     if(/SITUACAO/.test(k)){for(let p=0;p<n;p++){const a=at(rows[i],ycols[p]-1);if(a)res.periods[p].sit=a.t}break}}
@@ -1057,7 +1059,7 @@ function parseArf(rows,isPdf){
   const fq=dr.toks.find(t=>/FREQUENCIA/.test(N(t.t))),sq=dr.toks.find(t=>/SITUACAO/.test(N(t.t)));
   const students=[];
   for(let i=h+1;i<rows.length;i++){const r=rows[i];const n=near(r,tn.xc);if(!n||!/[A-Za-zÀ-ú]{2}/.test(n.t))continue;const m=near(r,tm.xc);
-    const notas=discs.map(d=>{const v=near(r,d.x);return {disc:d.name,nota:v?num(v.t):null}}).filter(x=>x.nota!=null);
+    const notas=discs.map(d=>{const v=near(r,d.x);return {disc:d.name,nota:v?numT(v):null}}).filter(x=>x.nota!=null);
     const fv=fq&&near(r,fq.xc),sv=sq&&near(r,sq.xc);
     students.push({mat:m?m.t:'',nome:n.t,notas,freq:fv?num(fv.t):null,sit:sv?sv.t:''})}
   if(!students.length)return null;
@@ -1450,11 +1452,11 @@ function parseHistGenerico(rows,isPdf){
     if(/^(TOTAL|CARGAHORARIATOTAL|SITUACAO|RESULTADO|OBSERVA|FREQUENCIA|PERCENTUAL)/.test(k))break;
     if(!nm||/^(NOTA|CH|MEDIA|ANO|SERIE)$/.test(k)||serie({t:nm}))continue;
     const s={name:canon(nm).idx<999?canon(nm).name:nm,g:P.map(()=>blankG())};
-    for(const t of T){if(t.x1<firstX)continue;const c=near(t.xc);if(!c)continue;const v=num(t.t);if(v==null)continue;if(c.k==='n')s.g[c.p].nota=fmtIn(v);else s.g[c.p].ch=fmtIn(v)}
+    for(const t of T){if(t.x1<firstX)continue;const c=near(t.xc);if(!c)continue;const v=numT(t);if(v==null)continue;if(c.k==='n')s.g[c.p].nota=fmtIn(v);else s.g[c.p].ch=fmtIn(v)}
     if(s.g.some(g=>g.nota!==''||g.ch!==''))res.subjects.push(s)}
   for(;i<rows.length;i++){const T=rows[i].toks;const k=N(T.filter(t=>t.x1<firstX).map(t=>t.t).join(' '));
     if(/SITUACAO|RESULTADO/.test(k))for(const t of T){if(t.x1<firstX)continue;const sit=mapSit(t.t);if(!sit)continue;const p=perDe(t.xc);if(p!=null&&p<n)res.periods[p].sit=sit}
-    if(/FREQUENCIA/.test(k))for(const t of T){if(t.x1<firstX)continue;let f=num(t.t);if(f==null)continue;if(f<=1)f*=100;const p=perDe(t.xc);if(p!=null&&p<n)res.periods[p].freq=fmtIn(+f.toFixed(2))}}
+    if(/FREQUENCIA/.test(k))for(const t of T){if(t.x1<firstX)continue;let f=numT(t);if(f==null)continue;if(f<=1)f*=100;const p=perDe(t.xc);if(p!=null&&p<n)res.periods[p].freq=fmtIn(+f.toFixed(2))}}
   if(res.subjects.length<3)return null;
   /* notas em média (0 a 10): converte para total de pontos, como no histórico da escola */
   const vals=res.subjects.flatMap(s=>s.g.map(g=>num(g.nota))).filter(v=>v!=null);

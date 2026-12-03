@@ -17,12 +17,12 @@
     ],
     "disciplinas": 13,
     "notas": [
-      "ARTE: /21/",
-      "BIOLOGIA: 21/24/20",
-      "EDUCAÇÃO FÍSICA: 25/21,4/22",
-      "FILOSOFIA: 21/24,5/30,5",
-      "FÍSICA: 21/22,5/20",
-      "GEOGRAFIA: 0,1/21,7/21,5"
+      "ARTE: /30,4/",
+      "BIOLOGIA: 36/22/25,2",
+      "EDUCAÇÃO FÍSICA: 28,4/36/23,2",
+      "FILOSOFIA: 25,6/22,8/30,8",
+      "FÍSICA: 36,4/33,6/30",
+      "GEOGRAFIA: 1,6/21,6/27,2"
     ],
     "dependencias": [],
     "observacoes": [
@@ -68,19 +68,19 @@
     ],
     "disciplinas": 20,
     "notas": [
-      "ARTE: /12//",
-      "BIOLOGIA: /16//11",
-      "EDUCAÇÃO FÍSICA: 11,1///",
-      "FILOSOFIA: 11///",
-      "FÍSICA: /10//10,1",
-      "GEOGRAFIA: 12//12,5/"
+      "ARTE: /18,2//",
+      "BIOLOGIA: /12,4//14,4",
+      "EDUCAÇÃO FÍSICA: 11,4///",
+      "FILOSOFIA: 15,2///",
+      "FÍSICA: /17,2//14,2",
+      "GEOGRAFIA: 14,2//12,2/"
     ],
     "dependencias": [
-      "2024 MATEMÁTICA 5",
+      "2024 MATEMÁTICA 8",
       "2024 TECNOLOGIA E TRABALHO "
     ],
     "observacoes": [
-      "2024 – Aprovado em regime de dependência na disciplina MATEMÁTICA, com nota final 5,00.",
+      "2024 – Aprovado em regime de dependência na disciplina MATEMÁTICA, com nota final 8,00.",
       "2024 – Aprovado em regime de dependência na disciplina TECNOLOGIA E TRABALHO, com nota final (preencher)."
     ],
     "arquivos": [
@@ -197,12 +197,12 @@
       "2021"
     ],
     "dependencias": [
-      "2017 QUÍMICA I 5",
+      "2017 QUÍMICA I 8,8",
       "2017 HISTORIA I "
     ],
     "obs": [
       "2017 – Aprovado em regime de dependência na disciplina HISTORIA I, com nota final (preencher).",
-      "2017 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 5,00. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
+      "2017 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 8,80. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 6015/2021 publicada no D.O. de 14/12/2021."
     ],
@@ -385,13 +385,13 @@
   "observacoesAmparo": {
     "ficou": [
       "2017 – Aprovado em regime de dependência na disciplina HISTORIA I, com nota final (preencher).",
-      "2017 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 5,00. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
+      "2017 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 8,80. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 6015/2021 publicada no D.O. de 14/12/2021."
     ],
     "cumpriu": [
       "2017 – Aprovado em regime de dependência na disciplina HISTORIA I, com nota final (preencher).",
-      "2021 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 5,00. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
+      "2021 – Aprovado em regime de dependência na disciplina QUÍMICA I, com nota final 8,80. Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 6015/2021 publicada no D.O. de 14/12/2021."
     ]
@@ -429,8 +429,8 @@
       "CE OSWALDO TEIXEIRA"
     ],
     "notas": [
-      "LÍNGUA PORTUGUESA/LITERATURA: 30/160 | 32/160 | 24,3/200",
-      "QUÍMICA: / | 24/80 | 24,6/80"
+      "LÍNGUA PORTUGUESA/LITERATURA: 30/160 | 32/160 | 30/200",
+      "QUÍMICA: / | 24/80 | 28,8/80"
     ]
   },
   "historicoOutraEscola_pdf": {
@@ -450,14 +450,20 @@
       "CE OSWALDO TEIXEIRA"
     ],
     "notas": [
-      "LÍNGUA PORTUGUESA/LITERATURA: 30/160 | 32/160 | 24,3/200",
-      "QUÍMICA: / | 24/80 | 24,6/80"
+      "LÍNGUA PORTUGUESA/LITERATURA: 30/160 | 32/160 | 30/200",
+      "QUÍMICA: / | 24/80 | 28,8/80"
     ]
   },
   "notaDependencia": {
     "bimestres_1_4_6": "6",
     "segundaFichaMenor": "6",
     "terceiraFichaMaior": "7"
+  },
+  "numeroDaCelula": {
+    "tresCasas": 92.547,
+    "milhar": 1234.5,
+    "virgula": 92.55,
+    "texto": 84.5
   },
   "regras": {
     "eja_9_5": true,

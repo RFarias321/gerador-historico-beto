@@ -69,3 +69,8 @@ Hoje o repositório está numa conta pessoal. Para não depender de uma pessoa s
 ## Lista de escolas (Censo Escolar)
 
 `js/00-escolas-rj.js` vem dos microdados do Censo Escolar do INEP (`https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_AAAA.zip`). Filtro: `SG_UF=RJ`, `TP_DEPENDENCIA=2` (estadual), `TP_SITUACAO_FUNCIONAMENTO` 1 ou 2. Campos: `CO_ENTIDADE|NO_ENTIDADE|DS_ENDERECO NU_ENDERECO DS_COMPLEMENTO|NO_BAIRRO|CO_CEP|NO_MUNICIPIO`, em ordem de código. Atualize uma vez por ano, quando o INEP publicar o novo censo, e mude `ESCOLAS_RJ_ANO`.
+
+
+## Planilhas de teste (dados fictícios)
+
+As planilhas de `tests/fixtures/` não têm dados de alunos reais: `tests/anonimizar.py` troca nomes, matrículas e datas, e `tests/ficticio.py` troca notas e faltas por valores sorteados. O sorteio usa como semente aluno + disciplina + ano + período, então a FIA e a ata do mesmo aluno recebem os mesmos números; quem estava aprovado continua aprovado e quem estava abaixo continua abaixo. Para acrescentar uma planilha nova: passe primeiro pelo `anonimizar.py`, depois pelo `ficticio.py`, e só então coloque em `tests/fixtures/`.
