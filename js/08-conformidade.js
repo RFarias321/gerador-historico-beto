@@ -26,6 +26,7 @@ function checksRegras(st){const out=[];const L=LABELS[st.mode];
   st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i),s=String(P.sit||'');if(!y||!s)return;
     if((y===2020||y===2021)&&!/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
     if(y>=2022&&/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "PROMOVIDO". Pela regra R3, a partir de 2022 é APROVADO. Confira.`,'#places'])});
+  if(typeof assinCadastros==='function'&&!assinAtiva()&&!(sig.sec.nome&&sig.dir.nome)&&assinCadastros().length)out.push(['w','Assinatura da escola: no item 6, clique em "Usar assinatura da escola" e digite a senha.','#assin-box']);
   if(typeof escConfigurada==='function'&&!escConfigurada())out.push(['w','Dados da escola vazios: no item 6, digite o código do censo da escola. Nome, endereço e município se preenchem sozinhos.','#es-censo']);
   const nv=notasVazias(st);if(nv.length)out.push(['w',`${nv.length} nota(s) vazia(s) com carga horária. Pela regra R1, use o travessão (—), salvo ciclo único registrado. Há um botão no aviso de regras, no topo da coluna da direita.`,'#grades']);
   return out}
@@ -167,12 +168,12 @@ const escConfigurada=()=>!!(esc.censo||esc.nome||esc.curto);
 function autoEscola(){if(escConfigurada()||!state||state.example)return;const P=escolaDaFicha();const x=P&&escolaPorCenso(P.censo);if(!x)return;
   aplicarEscola(x);setStatus(`Escola preenchida pelo censo da ficha: ${x.curto}. Confira no item 6 e complete o que faltar (decreto, D.O., U.A.).`)}
 /* configuração da escola num arquivo: para outro computador da secretaria ou para a próxima versão */
-async function exportarConfig(){const cfg={app:'gerador-historico-beto',kind:'config',v:1,salvo:new Date().toISOString(),esc,sig,depano:regraAnoDep(),regras:regrasValidacao(),matPack:incluirMatricula(),
+async function exportarConfig(){const cfg={app:'gerador-historico-beto',kind:'config',v:1,salvo:new Date().toISOString(),esc,sig,depano:regraAnoDep(),regras:regrasValidacao(),matPack:incluirMatricula(),assinaturas:(()=>{try{return JSON.parse(localStorage.getItem('hist.assinaturas')||'[]')}catch(e){return []}})(),
     chmin:Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('hist.chmin.')).map(k=>[k,localStorage.getItem(k)]))};
   await saveBlob(`Configuracao_${slug(esc.curto||'escola')}.historico-config.json`,new Blob([JSON.stringify(cfg,null,1)],{type:'application/json'}));
   setStatus('Configuração exportada. Ela tem os nomes e matrículas de quem assina, mas nenhum dado de aluno. Abra esse arquivo no passo 1 do outro computador.')}
 function importarConfig(c){esc=Object.assign({},DEFAULT_ESC,c.esc||{});store.set('hist.esc',esc);sig=Object.assign({},DEFAULT_SIG,c.sig||{});store.set('hist.sig',sig);
-  try{if(c.depano)localStorage.setItem('hist.depano',c.depano);if(c.regras)localStorage.setItem(REGRAS_VAL,JSON.stringify(c.regras));localStorage.setItem(MAT_PACK,c.matPack?'1':'0');for(const [k,v] of Object.entries(c.chmin||{}))if(/^hist\.chmin\./.test(k))localStorage.setItem(k,v)}catch(_){}
+  try{if(c.depano)localStorage.setItem('hist.depano',c.depano);if(c.regras)localStorage.setItem(REGRAS_VAL,JSON.stringify(c.regras));localStorage.setItem(MAT_PACK,c.matPack?'1':'0');if(Array.isArray(c.assinaturas)&&c.assinaturas.length)localStorage.setItem('hist.assinaturas',JSON.stringify(c.assinaturas));for(const [k,v] of Object.entries(c.chmin||{}))if(/^hist\.chmin\./.test(k))localStorage.setItem(k,v)}catch(_){}
   renderSig();try{renderPlaces()}catch(_){}renderChecks();schedulePreview();setStatus(`Configuração da escola ${esc.curto||''} importada.`)}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='cfg-exportar')exportarConfig()});
 {const _os=openSaved;openSaved=async function(file){let raw=null;try{raw=JSON.parse(await file.text())}catch(_){}
@@ -180,3 +181,48 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='cfg-exportar')
   /* coletor: U.A. da escola (vem do código da turma na ata) */
   if(raw&&raw.app==='coletor-conexao'&&raw.escola&&raw.escola.ua&&!raw.aluno){if(!esc.ua&&(!esc.censo||!raw.escola.censo||raw.escola.censo===esc.censo)){esc.ua=String(raw.escola.ua);store.set('hist.esc',esc);renderSig()}return true}
   return _os(file)}}
+
+/* ---------- assinatura da escola protegida por senha ----------
+   A escola cadastra (dados da escola + secretário e diretor) com uma senha. Quem digita a senha usa a assinatura
+   nesta aba até fechá-la: os nomes ficam só na sessão da aba (sessionStorage), não ficam salvos no computador.
+   O cadastro do CE Oswaldo Teixeira vem embutido, cifrado (AES-256, PBKDF2): sem a senha, ninguém lê os nomes. */
+const ASSIN_EMBUTIDAS=[{curto:'CE OSWALDO TEIXEIRA',censo:'33140049',cofre:{"app":"gerador-historico-beto","cifrado":"AES-GCM-256/PBKDF2-SHA256","iter":310000,"salt":"Ev8dTxfEzAeIOcFAwfvG7A==","iv":"AKjjDN4sBTvilod6","dados":"h+7C9P4+JLj8iIxDe+fo99N3bP4xahef3afs8m2Jm9vDqtRr/bf9Ajza7mv+dqu9LSzWhcZ15cn9gc4vLx6G2gIwCesblg+roYEHmziHdadqZDHDU1RZ5v3G+9Cx4Ed2+oWEKNTa0oA1bb45ANMY6hqY/kWLptdnoDb139bS6eWDKftY55PrjZOVN4JqbjYhGId/+sXfkWZdzqZCqYYEtgr+ghuma5OmCNubm1e8z1fH/gjKKJrEywI3wKR1GPehU6OXQNPg1RX0vyYOM9ve6CqiTtBzl3a9jbZKdFU3sai6DDrQ5dk68t8tSzN7m3dCzXyIgzMq03bd1yHbmrZ3dYT+iGnT0cruUpMAByiyb9TUkROs37wqtoBvJmobEzfEYpIHxCJQCv3xhX+GnYT06PK8YKAdYGkuLxH7I2MNub+dw4UYLepHlYtVBOHBLL0n+eCCnK/OmKDuTl5mPuAo//AOtgTUeakdtapatlCCIXrcihlpQbGLeekmaXxdTOGeA5Xsbp1w3aiZVWmDRob10/NgjqUuV2L5dXakh8CY+yjSMHCPFQbc5tv88abHPBH9MOdyq0dYo9cAB7svkBq4ubORzDWZ4awi1lGtSjwfuaS+ks6dp9qCr7L7XwBo5HIl7iVrW+WQNsjbXVzci5guHze5ViRoOv8w+DffzZTCP56IOY29pkB3odF2mEZcY8C1jQUu6aPPSiS/9BizuM4pNz34RYQYpYHmNvLPaUI="}}];
+const ASSIN_KEY='hist.assinaturas',ASSIN_SESS='hist.assin.sessao';
+function assinCadastros(){let a=[];try{a=JSON.parse(localStorage.getItem(ASSIN_KEY)||'[]')}catch(e){}const vistos=new Set(a.map(x=>x.censo||x.curto));
+  const todas=a.concat(ASSIN_EMBUTIDAS.filter(x=>!vistos.has(x.censo||x.curto)));const c=String(esc.censo||'');return c?todas.filter(x=>!x.censo||x.censo===c):todas}
+function assinAtiva(){try{return JSON.parse(sessionStorage.getItem(ASSIN_SESS)||'null')}catch(e){return null}}
+/* enquanto a assinatura estiver ativa, escola e assinaturas são lidas e gravadas só na sessão da aba */
+{const g=store.get,s=store.set;
+  store.get=function(k){const a=assinAtiva();if(a&&(k==='hist.sig'||k==='hist.esc'))return a[k==='hist.sig'?'sig':'esc'];return g.call(store,k)};
+  store.set=function(k,v){const a=assinAtiva();if(a&&(k==='hist.sig'||k==='hist.esc')){a[k==='hist.sig'?'sig':'esc']=v;try{sessionStorage.setItem(ASSIN_SESS,JSON.stringify(a))}catch(e){}return}return s.call(store,k,v)}}
+{const a=assinAtiva();if(a){esc=Object.assign({},DEFAULT_ESC,a.esc||{});sig=Object.assign({},DEFAULT_SIG,a.sig||{})}}
+function senhaModal(titulo,texto,erro){return new Promise(res=>{const bg=document.createElement('div');bg.className='mdl-bg';
+  bg.innerHTML=`<div class="mdl" role="dialog" aria-modal="true" aria-labelledby="as-t"><div class="mdl-body"><h3 id="as-t">${esc_(titulo)}</h3><p class="hint">${texto}</p>
+    <label class="pw-f">Senha<input type="password" id="as-pw" autocomplete="current-password"></label><div class="pw-err" role="alert">${esc_(erro||'')}</div></div>
+    <div class="mdl-foot"><button type="button" class="btn small" data-as="x">Cancelar</button><button type="button" class="btn small primary" data-as="ok">Usar</button></div></div>`;
+  document.body.appendChild(bg);const p=bg.querySelector('#as-pw');p.focus();const fim=v=>{bg.remove();res(v)};
+  bg.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.as;if(k==='x')fim(null);else if(k==='ok'&&p.value)fim(p.value)});
+  bg.addEventListener('keydown',e=>{if(e.key==='Escape')fim(null);else if(e.key==='Enter'&&p.value)fim(p.value)})})}
+function aplicarAssin(dados,curto){const a={curto,esc:Object.assign({},DEFAULT_ESC,dados.esc||{}),sig:Object.assign({},DEFAULT_SIG,dados.sig||{})};
+  try{sessionStorage.setItem(ASSIN_SESS,JSON.stringify(a))}catch(e){}esc=Object.assign({},a.esc);sig=JSON.parse(JSON.stringify(a.sig));
+  state.periods.forEach(P=>{if(!P.escola)P.escola=esc.curto});renderSig();try{renderPlaces()}catch(_){}renderAssin();renderChecks();schedulePreview()}
+async function usarAssinatura(){const lista=assinCadastros();if(!lista.length){setStatus('Nenhuma assinatura cadastrada neste computador. Preencha o item 6 e clique em "Cadastrar com senha".',true);return}
+  let c=lista[0];if(lista.length>1){const i=await askModal('<h3>Qual escola?</h3>',lista.map((x,i)=>({label:x.curto,value:i})).concat([{label:'Cancelar',value:null}]));if(i==null)return;c=lista[i]}
+  let erro='';for(let t=0;t<3;t++){const s=await senhaModal('Assinatura de '+c.curto,'Digite a senha da escola. A assinatura fica nos documentos até você fechar esta aba.',erro);if(!s)return;
+    try{const d=JSON.parse(await decifrar(c.cofre,s));aplicarAssin(d,c.curto);setStatus(`Assinatura de ${c.curto} ativa até fechar esta aba.`);return}catch(e){erro='Senha errada. Tente de novo.'}}
+  setStatus('Senha errada: a assinatura não foi aberta.',true)}
+async function cadastrarAssinatura(){if(!esc.curto||!sig.sec.nome||!sig.dir.nome){setStatus('Preencha no item 6 os dados da escola e os nomes do secretário e do diretor antes de cadastrar.',true);return}
+  const s=await pedirSenha(true);if(!s)return;const cofre=JSON.parse(await cifrar(JSON.stringify({v:1,esc,sig}),s));
+  let a=[];try{a=JSON.parse(localStorage.getItem(ASSIN_KEY)||'[]')}catch(e){}a=a.filter(x=>(x.censo||x.curto)!==(esc.censo||esc.curto));a.push({curto:esc.curto,censo:esc.censo||'',cofre});
+  try{localStorage.setItem(ASSIN_KEY,JSON.stringify(a))}catch(e){}
+  /* os nomes deixam de ficar abertos no computador: a partir daqui só com a senha */
+  const dados={esc:Object.assign({},esc),sig:JSON.parse(JSON.stringify(sig))};const limpo={sec:Object.assign({},sig.sec,{nome:'',mat:'',id:''}),dir:Object.assign({},sig.dir,{nome:'',mat:'',id:''})};
+  try{sessionStorage.removeItem(ASSIN_SESS)}catch(e){}store.set('hist.sig',limpo);aplicarAssin(dados,esc.curto);
+  setStatus(`Assinatura de ${esc.curto} cadastrada com senha. Nos próximos usos, clique em "Usar assinatura da escola" e digite a senha.`)}
+function sairAssinatura(){try{sessionStorage.removeItem(ASSIN_SESS)}catch(e){}esc=Object.assign({},DEFAULT_ESC,store.get('hist.esc')||{});sig=Object.assign({},DEFAULT_SIG,store.get('hist.sig')||{});
+  renderSig();try{renderPlaces()}catch(_){}renderAssin();renderChecks();schedulePreview();setStatus('Assinatura fechada.')}
+function renderAssin(){const i=$('#assin-info');if(!i)return;const a=assinAtiva(),n=assinCadastros().length;
+  i.textContent=a?`Ativa: ${a.curto}, até fechar esta aba.`:n?`${n} assinatura(s) cadastrada(s). Clique em "Usar assinatura da escola" e digite a senha.`:'Nenhuma cadastrada. Preencha a escola e quem assina e clique em "Cadastrar com senha".';
+  const sa=$('#assin-sair');if(sa)sa.hidden=!a;const us=$('#assin-usar');if(us)us.hidden=!!a||!n}
+document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='assin-usar')usarAssinatura();else if(id==='assin-cad')cadastrarAssinatura();else if(id==='assin-sair')sairAssinatura()});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(renderAssin,0),{once:true});else setTimeout(renderAssin,0);

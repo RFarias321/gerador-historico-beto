@@ -165,6 +165,17 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
         const importada=await y.evaluate(()=>({curto:esc.curto,decreto:esc.decreto,ua:esc.ua,secretario:sig.sec.nome,depano:localStorage.getItem('hist.depano')}));
         await y.evaluate(()=>{esc.ua='';localStorage.clear()});await y.evaluate(async()=>{await openSaved(new File([JSON.stringify({app:'coletor-conexao',versao:1,escola:{ua:'186959'}})],'coletor.json'))});
         const uaColetor=await y.evaluate(()=>esc.ua);await x.evaluate(()=>localStorage.clear());return {antes,depois,importada,uaColetor}})();
+      res.assinaturaComSenha=await (async()=>{const x=await newPage(browser);await x.evaluate(()=>{localStorage.clear();sessionStorage.clear()});await x.reload();await esperar(x,()=>typeof READY!=='undefined'&&READY);
+        const embutida=await x.evaluate(()=>assinCadastros().map(c=>c.curto+(c.cofre&&c.cofre.dados?' (cifrada)':'')));
+        await x.evaluate(()=>{for(const [k,v] of [['sec,nome','Sec Ficticio'],['dir,nome','Dir Ficticio']]){const i=document.querySelector(`[data-sg="${k}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};esc.curto='CE FICTICIO';esc.censo='99999999'});
+        await x.evaluate(()=>{window.__c=cadastrarAssinatura()});await esperar(x,()=>!!document.querySelector('#pw1'));await x.fill('#pw1','senha-ficticia');await x.fill('#pw2','senha-ficticia');await x.click('[data-pw="ok"]');await x.evaluate(()=>window.__c);
+        const cadastro=await x.evaluate(()=>({salvos:JSON.parse(localStorage.getItem('hist.assinaturas')).map(c=>c.curto),nomeAbertoNoComputador:!!((JSON.parse(localStorage.getItem('hist.sig')||'{}').sec||{}).nome),ativa:!!sig.sec.nome}));
+        await x.reload();await esperar(x,()=>typeof READY!=='undefined'&&READY);const recarregou=await x.evaluate(()=>!!sig.sec.nome);
+        await x.evaluate(()=>sessionStorage.clear());await x.reload();await esperar(x,()=>typeof READY!=='undefined'&&READY);const abaFechada=await x.evaluate(()=>!!sig.sec.nome);
+        await x.evaluate(()=>{esc.censo='99999999';window.__p=usarAssinatura()});await esperar(x,()=>!!document.querySelector('#as-pw'));await x.fill('#as-pw','errada');await x.click('[data-as="ok"]');
+        await esperar(x,()=>/Senha errada/.test(document.querySelector('.mdl').textContent));const errada='recusou';await x.fill('#as-pw','senha-ficticia');await x.click('[data-as="ok"]');await x.evaluate(()=>window.__p);
+        const certa=await x.evaluate(()=>({secretario:sig.sec.nome,escola:esc.curto}));
+        await x.evaluate(()=>{localStorage.clear();sessionStorage.clear()});return {embutida,cadastro,recarregou,abaFechada,errada,certa}})();
       res.tipoDoUltimoAno={regularDepoisEja:regDepoisEja,ejaPrimeiroDepoisRegular:ejaDepoisReg};
       res.trocaDeModelo={umAlunoEjaParaRegular:um,turmaRegularParaEja:tEja,turmaEjaParaRegular:tReg}}
     // 7d. observações: amparo lido da ficha, amparo da ficha de dependência e regra do ano
