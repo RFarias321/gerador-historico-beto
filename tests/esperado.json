@@ -482,6 +482,32 @@
     "virgula": 92.55,
     "texto": 84.5
   },
+  "wordEPasta": {
+    "word": {
+      "partes": [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "docProps/core.xml",
+        "word/_rels/document.xml.rels",
+        "word/document.xml",
+        "word/media/brasao.png"
+      ],
+      "linhas": 63,
+      "temNome": true,
+      "temTitulo": true,
+      "temBrasao": true,
+      "umaFolha": true
+    },
+    "pasta": {
+      "arquivo": "ALUNO - MAT.zip",
+      "conteudo": [
+        "ALUNO - MAT/Documentos do aluno/foto_matricula.png",
+        "ALUNO - MAT/Historico_Regular_FICTICIA_DE_TESTE.docx",
+        "ALUNO - MAT/Historico_Regular_FICTICIA_DE_TESTE.pdf",
+        "ALUNO - MAT/Historico_Regular_FICTICIA_DE_TESTE.xlsx"
+      ]
+    }
+  },
   "regras": {
     "eja_9_5": true,
     "eja_10": false,

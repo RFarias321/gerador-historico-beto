@@ -265,3 +265,5 @@ input,select,textarea{border-radius:10px;padding:9px 11px}
 .regras-faixa{border-radius:14px;border-width:1px}
 #confpol{border-radius:20px}
 .lock svg,.lock img{flex:none}
+#dl-word{background:var(--accent-2);border-color:var(--accent-2);color:var(--sheet)}
+#dl-tudo{grid-column:span 2;background:var(--sage);border-color:var(--sage);color:var(--sheet)}
