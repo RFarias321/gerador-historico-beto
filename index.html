@@ -94,7 +94,8 @@
         <h2><span class="step">4</span>Confira disciplinas, notas e carga horária</h2>
         <p class="hint">Só entram no histórico as disciplinas desta lista, na ordem mostrada. A carga horária total é somada automaticamente.</p>
         <p class="hint" style="margin:-6px 0 10px"><b>Nota</b> = total de pontos: Regular, soma dos 4 bimestres (mínimo 20) ou dos 3 trimestres (mínimo 15); EJA, soma dos 2 bimestres do módulo (mínimo 10). Se a ficha só traz a média, a nota é a média × 4, × 3 ou × 2.</p>
-        <div class="tablebox"><table class="g" id="grades"></table></div>
+        <div class="notasbar"><button type="button" class="btn small" id="notas-max" aria-pressed="false" title="Abrir as notas em tela cheia">🔍 Ampliar notas</button><button type="button" class="btn small" id="notas-min" hidden title="Voltar ao tamanho normal (Esc)">✕ Voltar ao normal</button></div>
+        <div class="tablebox" id="notas-box"><table class="g" id="grades"></table></div>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn small" id="add-subj">+ Adicionar disciplina</button>
         </div>

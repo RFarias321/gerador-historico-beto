@@ -253,3 +253,10 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='es-censo')
 /* escola da FIA do último ano diferente da escola do item 6 */
 function escolaDaFicha(){let b=null;state.periods.forEach((P,i)=>{if(P.censo&&periodHasData(i)&&(!b||(+P.ano||0)>=(+b.ano||0)))b=P});return b}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='esc-usar-ficha'){const P=escolaDaFicha();const x=P&&escolaPorCenso(P.censo);if(x)aplicarEscola(x)}});
+
+/* lupa das notas: tela cheia e volta ao normal (botão ✕ ou Esc) */
+(function(){const on=()=>{const mx=document.getElementById('notas-max');if(!mx)return;const mn=document.getElementById('notas-min');const card=mx.closest('section');
+  const set=v=>{card.classList.toggle('notas-max-card',v);document.body.classList.toggle('notas-max',v);mx.hidden=v;mn.hidden=!v;mx.setAttribute('aria-pressed',String(v));(v?mn:mx).focus()};
+  mx.addEventListener('click',()=>set(true));mn.addEventListener('click',()=>set(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.classList.contains('notas-max-card'))set(false)})};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',on);else on()})();

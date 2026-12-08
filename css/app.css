@@ -267,3 +267,25 @@ input,select,textarea{border-radius:10px;padding:9px 11px}
 .lock svg,.lock img{flex:none}
 #dl-word{background:var(--accent-2);border-color:var(--accent-2);color:var(--sheet)}
 #dl-tudo{grid-column:span 2;background:var(--sage);border-color:var(--sage);color:var(--sheet)}
+
+/* notas compactas: cabem na tela sem rolar para o lado; lupa abre em tela cheia */
+table.g{min-width:0;font-size:.8rem;table-layout:auto}
+table.g th,table.g td{padding:3px 3px}
+table.g input{padding:4px 3px;font-size:.78rem}
+table.g td.left input{width:100%;min-width:120px;text-overflow:ellipsis}
+table.g input.n{width:46px}
+table.g input.ch{width:42px}
+table.g input.ano{width:52px;margin-top:3px}
+table.g input.fr{width:64px}
+table.g select.si{width:100%;max-width:150px;min-width:0;padding:4px 2px;font-size:.74rem}
+table.g .ib{width:22px;height:22px}
+.notasbar{display:flex;justify-content:flex-end;gap:8px;margin:-4px 0 6px}
+body.notas-max{overflow:hidden}
+.notas-max-card{position:fixed;inset:0;z-index:900;margin:0!important;border-radius:0!important;overflow:auto;background:var(--sheet);padding:18px 22px!important}
+.notas-max-card table.g{font-size:.95rem}
+.notas-max-card table.g input{font-size:.95rem;padding:6px 5px}
+.notas-max-card table.g input.n{width:64px}.notas-max-card table.g input.ch{width:58px}
+.notas-max-card table.g select.si{max-width:none;font-size:.9rem}
+.notas-max-card .notasbar{position:sticky;top:-18px;background:inherit;padding:8px 0;z-index:3;margin-top:-8px}
+@media print{.notasbar{display:none}}
+.notas-max-card table.g td.left input{min-width:420px}

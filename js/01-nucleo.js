@@ -1209,15 +1209,15 @@ function renderAluno(){const pr=isPristine();
 }
 function renderGrades(){
   const n=nPer(),L=LABELS[state.mode];
-  let h=`<thead><tr><th class="left" rowspan="2">Disciplina</th>${L.map((l,p)=>`<th colspan="2">${l}<br><input id="ano-${p}" data-ano="${p}" value="${esc_(state.periods[p].ano)}" placeholder="ano" style="width:70px;margin-top:3px"></th>`).join('')}<th rowspan="2">C/H total</th><th rowspan="2"></th></tr><tr>${L.map(()=>'<th>Nota</th><th>C/H</th>').join('')}</tr></thead><tbody>`;
+  let h=`<thead><tr><th class="left" rowspan="2">Disciplina</th>${L.map((l,p)=>`<th colspan="2">${l}<br><input id="ano-${p}" data-ano="${p}" value="${esc_(state.periods[p].ano)}" placeholder="ano" class="ano"></th>`).join('')}<th rowspan="2">C/H total</th><th rowspan="2"></th></tr><tr>${L.map(()=>'<th>Nota</th><th>C/H</th>').join('')}</tr></thead><tbody>`;
   state.subjects.forEach((s,i)=>{
-    let tot=0;h+=`<tr><td class="left"><input id="sn-${i}" data-sn="${i}" value="${esc_(s.name)}" style="min-width:220px"></td>`;
+    let tot=0;h+=`<tr><td class="left"><input id="sn-${i}" data-sn="${i}" value="${esc_(s.name)}" title="${esc_(s.name)}"></td>`;
     for(let p=0;p<n;p++){const g=s.g[p];const c=num(g.ch);if(c!=null)tot+=c;
       h+=`<td><input class="n ${isDep(g,p)?'dep':''}" id="gn-${i}-${p}" data-gn="${i},${p}" value="${esc_(g.nota)}" inputmode="decimal"></td><td><input class="ch ${g.pad?'pad':''}" id="gc-${i}-${p}" data-gc="${i},${p}" value="${esc_(g.ch)}" inputmode="numeric" title="${g.pad?'Carga horária padrão do modelo — confira':''}"></td>`}
     h+=`<td class="tot" id="tot-${i}">${tot||''}</td><td><div class="rowbtns"><button type="button" class="ib" data-up="${i}" aria-label="Subir">↑</button><button type="button" class="ib" data-down="${i}" aria-label="Descer">↓</button><button type="button" class="ib" data-rm="${i}" aria-label="Remover disciplina">✕</button></div></td></tr>`;
   });
-  h+=`</tbody><tfoot><tr><th class="left">% Frequência anual</th>${state.periods.map((p,i)=>`<td colspan="2"><input id="fr-${i}" data-fr="${i}" value="${esc_(p.freq)}" placeholder="ex.: 94,24" style="width:90px"></td>`).join('')}<td></td><td></td></tr>
-  <tr><th class="left">Situação final</th>${state.periods.map((p,i)=>`<td colspan="2"><select id="si-${i}" data-si="${i}" style="width:auto">${SIT.map(s=>`<option ${s===p.sit?'selected':''} value="${s}">${s||'—'}</option>`).join('')}</select></td>`).join('')}<td></td><td></td></tr></tfoot>`;
+  h+=`</tbody><tfoot><tr><th class="left">% Frequência anual</th>${state.periods.map((p,i)=>`<td colspan="2"><input id="fr-${i}" data-fr="${i}" value="${esc_(p.freq)}" placeholder="ex.: 94,24" class="fr"></td>`).join('')}<td></td><td></td></tr>
+  <tr><th class="left">Situação final</th>${state.periods.map((p,i)=>`<td colspan="2"><select id="si-${i}" data-si="${i}" class="si">${SIT.map(s=>`<option ${s===p.sit?'selected':''} value="${s}">${s||'—'}</option>`).join('')}</select></td>`).join('')}<td></td><td></td></tr></tfoot>`;
   $('#grades').innerHTML=h;
 }
 function renderPlaces(){
