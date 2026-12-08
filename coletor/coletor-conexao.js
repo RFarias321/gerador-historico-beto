@@ -6,7 +6,7 @@
    - Ficha de matrícula: o secretário abre a ficha (Imprimir Matrícula) e clica no favorito de novo.
    O resultado é um ZIP com uma pasta por aluno, no formato que o gerador aceita. */
 (async()=>{
-const VERSAO='1.5';
+const VERSAO='1.6';
 const TESTE=!!window.__COLETOR_TESTE;
 if(!/(^|\.)conexao\.educacao\.rj\.gov\.br$/i.test(location.hostname)&&!TESTE){alert('O Coletor só funciona dentro do Conexão Educação, depois do login.');return}
 if(window.__coletorAberto&&!/FichaConfirmacao\.aspx/i.test(location.pathname)){window.__coletorAberto.mostrar();return}
@@ -149,7 +149,7 @@ button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.
 .x{float:right;border:0;font-size:18px;padding:0 4px;margin:0}</style>
 <div class="p"><button class="x" id="fechar" title="Fechar">×</button><h2>Coletor do Conexão</h2><small>versão ${VERSAO} · só leitura · nada sai deste computador</small>
 <h3>Matrículas (uma por linha)</h3><textarea id="mats" placeholder="20210000000001&#10;20220000000002"></textarea>
-<h3>Não sabe a matrícula? Busque pelo nome</h3><div class="row"><input id="nome" placeholder="Nome do aluno"><button id="buscar">Buscar</button></div><div class="res" id="res"></div>
+<h3>Não sabe a matrícula? Busque pelo nome</h3><div class="row"><input id="nome" placeholder="Nome do aluno (ou a matrícula)"><button id="buscar">Buscar</button></div><div class="res" id="res"></div>
 <label style="display:block;margin:10px 0 0;font-size:13px"><input type="checkbox" id="pdf"> também em PDF (mais lento e pesado; o gerador usa o Excel)</label>
 <button class="pri" id="coletar">Gerar as pastas</button><button id="parar" disabled>Parar</button><br><button class="pri" id="salvar">Salvar as pastas no computador</button><button id="zip">Baixar em ZIP</button>
 <div class="est" id="est"><b id="est-t">Pronto para começar</b><span id="est-d">Cole as matrículas e clique em Gerar as pastas.</span><div class="barra"><i id="est-b"></i></div></div>
@@ -168,7 +168,9 @@ function situacaoRodando(){estado('rodando',`Coletando… aluno ${nAtual} de ${n
 window.__coletorAberto={mostrar:()=>{host.style.display=''}};
 $('fechar').onclick=()=>{host.style.display='none'};
 const addMat=(m,n)=>{const t=$('mats');const l=t.value.split(/\n/).map(x=>x.replace(/\D/g,''));if(!l.includes(m))t.value=(t.value.trim()?t.value.trim()+'\n':'')+m;if(n)nomes.set(m,n)};
-$('buscar').onclick=async()=>{const n=norm($('nome').value);if(n.length<3){log('Digite pelo menos 3 letras do nome.');return}$('buscar').disabled=true;$('res').textContent='Buscando…';
+$('buscar').onclick=async()=>{const n=norm($('nome').value);
+  /* matrícula digitada no campo de nome: vai direto para a lista */
+  if(/^\d[\d .\-]*$/.test(n)&&n.replace(/\D/g,'').length>=9){const m=n.replace(/\D/g,'');addMat(m);$('nome').value='';$('res').textContent='';log('Matrícula '+m+' colocada na lista de cima.');estado('','Matrícula colocada na lista','Agora clique em "Gerar as pastas".');return}if(n.length<3){log('Digite pelo menos 3 letras do nome.');return}$('buscar').disabled=true;$('res').textContent='Buscando…';
   try{const r=await buscaNome(n);const R=$('res');if(!r.length){R.textContent='Ninguém encontrado com esse nome.';return}
     R.innerHTML=(r.length>1?'<small>Mais de um aluno: confira a matrícula, o nascimento e a mãe.</small>':'')+r.map((a,i)=>`<div><span><b>${a.nome.replace(/</g,'&lt;')}</b><br><small>${a.mat}${a.extra.length?' · '+a.extra.join(' · ').replace(/</g,'&lt;'):''}</small></span><button data-i="${i}">Adicionar</button></div>`).join('');
     R.querySelectorAll('button').forEach(b=>b.onclick=()=>{const a=r[+b.dataset.i];addMat(a.mat,a.nome);b.textContent='✓';b.disabled=true;log('Adicionado: '+a.nome+' ('+a.mat+')')})}
