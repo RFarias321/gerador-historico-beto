@@ -127,8 +127,12 @@ function canon(name){
   name=collapseRepeat(String(name||'').replace(/(\s+[\d.,_\-–—]+)+\s*$/,''));let k=N(name);k=ALIAS[k]||k;
   if(/EJA$/.test(k)&&/\(\s*EJA\s*\)\s*$/i.test(name)){const base=N(name.replace(/\(\s*EJA\s*\)\s*$/i,''));if(SPEC[state.mode].order.some(o=>N(o)===(ALIAS[base]||base))){k=ALIAS[base]||base;name=name.replace(/\(\s*EJA\s*\)\s*$/i,'').trim()}}
   if(/^CONECTANDOOINDIVIDUO/.test(k))k=k.replace(/^CONECTANDOOINDIVIDUO/,'CONECTANDOINDIVIDUO');
-  const order=SPEC[state.mode].order;const i=order.findIndex(o=>N(o)===k);
-  return i>=0?{key:k,name:order[i],idx:i}:{key:k,name:String(name).trim().toUpperCase(),idx:999};
+  const order=SPEC[state.mode].order;let orig=null;
+  /* Nova EJA antiga: a disciplina vem numerada por módulo ("MATEMÁTICA II", "LÍNGUA PORTUGUESA / LITERATURA IV").
+     Tira o número romano do fim só quando o resto é uma disciplina do modelo. */
+  if(!order.some(o=>N(o)===k)){const rm=String(name).match(/^(.*\S)\s+(?:I{1,3}|IV|VI{0,3}|IX|X)\s*$/i);if(rm){let b=N(rm[1]);b=ALIAS[b]||b;if(order.some(o=>N(o)===b)){orig=String(name).trim().toUpperCase();k=b;name=rm[1]}}}const i=order.findIndex(o=>N(o)===k);
+  /* orig: nome numerado da ficha ("QUÍMICA I"), usado no texto da dependência */
+  return i>=0?{key:k,name:order[i],idx:i,orig}:{key:k,name:String(name).trim().toUpperCase(),idx:999,orig};
 }
 function sortSubjects(){state.subjects.sort((a,b)=>{const x=canon(a.name),y=canon(b.name);return x.idx-y.idx||x.name.localeCompare(y.name,'pt')})}
 // Regular: 4 bimestres (min. 20) ou 3 trimestres (min. 15). EJA: 2 bimestres por modulo (min. 10).
@@ -225,6 +229,7 @@ function buildSheet(st){
 function fmtAmparo(t){t=String(t||'').replace(/\s+/g,' ').trim().replace(/[.;]+$/,'');if(!t)return '';
   for(const [ano,txt] of Object.entries(RESOLUCAO_PROMOV)){const num=(txt.match(/nº\s*([\d.]+\/\d{4})/)||[])[1];if(num&&N(t).includes(N(num)))return txt}
   let x=t===t.toUpperCase()?t.toLowerCase():t;x=x.replace(/\bseeduc\b/gi,'SEEDUC').replace(/\bsugen\b/gi,'SUGEN').replace(/\bd\.\s?o\./gi,'D.O.').replace(/\bn[º°o]\s?(?=[\d.])/gi,'nº ').replace(/\bresolução\b/i,'Resolução').replace(/\bdeliberação\b/i,'Deliberação').replace(/\bcee\b/gi,'CEE').replace(/\bcne\b/gi,'CNE');
+  x=x.replace(/^amparada\b/i,'amparado').replace(/,\s*(publicada\b)/i,' $1');
   return x.charAt(0).toUpperCase()+x.slice(1)+'.'}
 function amparoDe(rows){const out=[];const add=t=>{t=fmtAmparo(t);if(t&&t.length>8&&!out.some(x=>N(x)===N(t)))out.push(t)};
   for(const r of rows||[]){/* células mescladas repetem o mesmo texto: cada texto conta uma vez */
@@ -709,7 +714,7 @@ function applyAI(r,entry){
     else if(p.ano)state.periods[idx].ano=String(p.ano);
     if(p.municipio)state.periods[idx].municipio=p.municipio.toUpperCase().replace(/\/R[IL1]$/,'/RJ');
     done.push(`${LABELS[state.mode][idx]}${p.ano?' · '+p.ano:''} · ${subs.length} disciplinas (IA)`)}
-  for(const d of r.dependencias||[]){if(!d.disciplina&&!d.ano)continue;const c=canon(d.disciplina||'').name;
+  for(const d of r.dependencias||[]){if(!d.disciplina&&!d.ano)continue;const cc=canon(d.disciplina||''),c=cc.orig||cc.name;
     let x=state.deps.find(y=>N(canon(y.disc||'').name)===N(c)&&(!d.ano||!y.ano||y.ano===d.ano));
     if(!x){x={ano:d.ano||'',disc:d.disciplina?c:'',nota:''};state.deps.push(x)}
     if(d.nota_final&&!x.nota)x.nota=d.nota_final}
@@ -1055,16 +1060,19 @@ function parseArf(rows,isPdf){
   const discs=[];
   for(const t of hr.toks){if(N(t.t)!=='NOTA')continue;const d=isPdf?dr.toks.filter(q=>q.x0<=t.xc+tol).pop():near(dr,t.xc);if(!d||discs.some(x=>x.name===d.t))continue;
     const ft=hr.toks.find(q=>N(q.t)==='FALTAS'&&q.xc>t.xc);discs.push({name:d.t,x:t.xc,fx:ft?ft.xc:null})}
-  if(!discs.length)return null;
-  const fq=dr.toks.find(t=>/FREQUENCIA/.test(N(t.t))),sq=dr.toks.find(t=>/SITUACAO/.test(N(t.t)));
+  /* ata só com situação final (ex.: 2020, promoção por resolução, sem notas) */
+  const sqH=hr.toks.find(t=>/SITUACAO/.test(N(t.t))),aqH=hr.toks.find(t=>/AMPARO/.test(N(t.t)));
+  if(!discs.length&&!sqH)return null;
+  const fq=dr.toks.find(t=>/FREQUENCIA/.test(N(t.t))),sq=sqH||dr.toks.find(t=>/SITUACAO/.test(N(t.t)));
   const students=[];
   for(let i=h+1;i<rows.length;i++){const r=rows[i];const n=near(r,tn.xc);if(!n||!/[A-Za-zÀ-ú]{2}/.test(n.t))continue;const m=near(r,tm.xc);
     const notas=discs.map(d=>{const v=near(r,d.x);return {disc:d.name,nota:v?numT(v):null}}).filter(x=>x.nota!=null);
     const fv=fq&&near(r,fq.xc),sv=sq&&near(r,sq.xc);
-    students.push({mat:m?m.t:'',nome:n.t,notas,freq:fv?num(fv.t):null,sit:sv?sv.t:''})}
+    const av=aqH&&near(r,aqH.xc);
+    students.push({mat:m?m.t:'',nome:n.t,notas,freq:fv?num(fv.t):null,sit:sv?sv.t:'',amparo:av?av.t:''})}
   if(!students.length)return null;
-  const info=extractInfo(rows.slice(0,h-1));
-  return {info,ano:inferYear(info,{},rows.slice(0,h-1)),escola:cleanEscola(info.escola),students};
+  const topo=rows.slice(0,discs.length?h-1:h);const info=extractInfo(topo);
+  return {info,ano:inferYear(info,{},topo),escola:cleanEscola(info.escola),students,semNotas:!discs.length,amparo:amparoDe(topo)};
 }
 function matchArf(arf){
   if(state.example)return null;
@@ -1088,6 +1096,9 @@ function applyArf(arf,stu){
   const sit=mapSit(stu.sit);
   /* guarda o que a ata diz, para comparar com a FIA */
   state.ataNotas=state.ataNotas||{};state.ataNotas[p]={ano:String(arf.ano||''),sit,notas:stu.notas.map(x=>({disc:x.disc,nota:x.nota}))};
+  /* amparo escrito na ata (cabeçalho ou coluna "amparo legal") vai para as observações */
+  {const am=fmtAmparo(stu.amparo||'')||arf.amparo;if(am&&!per.amparo)per.amparo=am}
+  if(arf.semNotas){if(!per.sit&&sit)per.sit=sit;if(arf.escola&&!per.escola)per.escola=arf.escola;return}
   if(periodHasData(p)){if(!per.sit&&sit)per.sit=sit;if(!per.freq&&stu.freq!=null)per.freq=fmtIn(stu.freq);return}
   const subs=stu.notas.map(x=>({name:x.disc,total:x.nota,media:x.nota!=null?x.nota/defaultPer():null}));
   applyFicha({subs,info:{},ano:arf.ano,sit,freqGlobal:stu.freq,escola:arf.escola},p);
@@ -1164,7 +1175,7 @@ function applyFicha(res,p){
     if(r.ch!=null&&r.ch>0){g.ch=fmtIn(r.ch);g.pad=false}else{const d=defCh(c.name,p);g.ch=d!=null?fmtIn(d):'';g.pad=d!=null}
     if(r.tf!=null&&r.ch!=null&&r.ch>0){tf+=r.tf;chs+=r.ch}
     if(r.freq!=null)fr.push(r.freq>1?r.freq/100:r.freq);
-    if(media!=null?media<5:(total!=null&&total<5*nP))deps.push({disc:c.name,nota:''});
+    if(media!=null?media<5:(total!=null&&total<5*nP))deps.push({disc:c.orig||c.name,nota:''});
   }
   if(res.freqGlobal!=null){const f=res.freqGlobal>1?res.freqGlobal:res.freqGlobal*100;per.freq=fmtIn(+f.toFixed(2))}
   else if(!per.freq){if(chs>0)per.freq=fmtIn(+((1-tf/chs)*100).toFixed(2));else if(fr.length)per.freq=fmtIn(+(fr.reduce((a,b)=>a+b,0)/fr.length*100).toFixed(2))}
@@ -1185,8 +1196,8 @@ function applyDepResults(subs,ano,extra){
     let d=state.deps.find(x=>N(canon(x.disc||'').name)===N(c.name)&&!x.nota)||state.deps.find(x=>N(canon(x.disc||'').name)===N(c.name));
     // mais de uma ficha da mesma dependência (ex.: 1º e 2º semestre): fica a maior nota entre elas
     if(d&&d.depMax!=null&&d.nota&&v<=d.depMax){k++;continue}
-    if(!d){d=state.deps.find(x=>!x.disc);if(d)d.disc=c.name}
-    if(!d){d={ano:ano?String(ano):'',disc:c.name,nota:''};state.deps.push(d)}
+    if(!d){d=state.deps.find(x=>!x.disc);if(d)d.disc=c.orig||c.name}
+    if(!d){d={ano:ano?String(ano):'',disc:c.orig||c.name,nota:''};state.deps.push(d)}
     d.nota=fmtIn(+v.toFixed(2));d.depMax=v;if(ano)d.anoCumpriu=String(ano);if(extra)d.extra=extra;k++}
   return k;
 }

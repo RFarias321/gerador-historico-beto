@@ -489,6 +489,28 @@
     "segundaFichaMenor": "6",
     "terceiraFichaMaior": "7"
   },
+  "nejaAntiga": {
+    "matricula": "209900000000001",
+    "modulos": [
+      " ",
+      "2018 APROVADO",
+      "2020 PROMOV",
+      "2021 APROVADO"
+    ],
+    "disciplinas": [
+      "ARTE: - - - 16",
+      "BIOLOGIA: - 12,5 - 13",
+      "FÍSICA: - 11 - 11,5",
+      "LÍNGUA INGLESA: - - - 15",
+      "LÍNGUA PORTUGUESA/LITERATURA: - 14 - 15",
+      "MATEMÁTICA: - 13 - 13",
+      "QUÍMICA: - 10,5 - 11"
+    ],
+    "obs": [
+      "2020 – Amparado pela Resolução SEEDUC/SUGEN nº 5.879/2020 publicada no D.O. de 14/10/2020.",
+      "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021."
+    ]
+  },
   "numeroDaCelula": {
     "tresCasas": 92.547,
     "milhar": 1234.5,
