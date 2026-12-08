@@ -6,7 +6,7 @@
    - Ficha de matrícula: o secretário abre a ficha (Imprimir Matrícula) e clica no favorito de novo.
    O resultado é um ZIP com uma pasta por aluno, no formato que o gerador aceita. */
 (async()=>{
-const VERSAO='1.7';
+const VERSAO='1.8';
 const TESTE=!!window.__COLETOR_TESTE;
 if(!/(^|\.)conexao\.educacao\.rj\.gov\.br$/i.test(location.hostname)&&!TESTE){alert('O Coletor só funciona dentro do Conexão Educação, depois do login.');return}
 if(window.__coletorAberto&&!/FichaConfirmacao\.aspx/i.test(location.pathname)){window.__coletorAberto.mostrar();return}
@@ -129,6 +129,52 @@ async function modoFicha(){const a=lerFicha(document.body.innerText||'');
   if(!confirm(`Guardar no pacote os dados desta ficha de matrícula?\n\n${campos}\n\nCPF, endereço e telefone não são guardados.`))return;
   const pasta=seguro(a.nome)+' - '+a.matricula;await guarda('Documentos historicos/'+pasta+'/aluno.json',new Blob([JSON.stringify({app:'coletor-conexao',versao:1,origem:'ficha de matrícula',aluno:a},null,1)],{type:'application/json'}));
   alert('Ficha guardada no pacote: '+pasta+'.\nVolte à aba do Coletor para baixar o ZIP.')}
+
+/* ---------- ficha de matrícula automática ----------
+   Mesmo caminho que a pessoa faz: Gestão Escolar > Alunos > matrícula > Dados Escolares > confirmação do último ano > Imprimir Matrícula.
+   Tudo numa janela escondida. Na página Alunos o Coletor só carrega o aluno e troca de aba; nunca aperta salvar, confirmar ou transferir. */
+function janela(id){let fr=document.getElementById(id);if(!fr){fr=document.createElement('iframe');fr.id=id;fr.style.cssText='position:fixed;left:-10000px;top:0;width:1000px;height:3200px;border:0';document.body.appendChild(fr)}return fr}
+function carrega(fr,url,ms){return new Promise(res=>{const t=setTimeout(()=>res(false),ms||30000);fr.onload=()=>{clearTimeout(t);res(true)};if(url)fr.src=url})}
+async function esperaAte(fn,ms){const fim=Date.now()+(ms||20000);while(Date.now()<fim){if(parar)return null;try{const v=fn();if(v)return v}catch(e){}await dorme(300)}return null}
+async function confirmacaoDoAluno(mat,anoAlvo){const fr=janela('__coletor_aluno');
+  if(!await carrega(fr,'/ConexaoEducacao/Academico/Alunos.aspx'))throw new Error('a página Alunos não abriu');
+  let d=fr.contentDocument;const vb=d&&d.getElementById('ctl00_cphFormulario_tseAluno_ValueBox');
+  if(!vb)throw new SessaoExpirada('a página Alunos não abriu: a sessão do Conexão expirou');
+  const recarga=carrega(fr,null,20000);vb.focus();vb.value=mat;vb.dispatchEvent(new Event('change',{bubbles:true}));vb.blur();await recarga;await dorme(Math.max(PAUSA_ATUAL,500));
+  const w=fr.contentWindow;if(typeof w.__doPostBack!=='function')throw new Error('não consegui abrir a aba Dados Escolares');
+  const recarga2=carrega(fr,null,20000);w.__doPostBack('ctl00$cphFormulario$tab','CLICK:1');await recarga2;
+  const linhas=await esperaAte(()=>{const dd=fr.contentDocument;const ls=[...dd.querySelectorAll('tr')].filter(tr=>tr.children.length>=8&&/^\d{6,9}$/.test(norm(tr.children[0].textContent))&&/^(19|20)\d\d$/.test(norm(tr.children[1].textContent)));return ls.length?ls:null},20000);
+  if(!linhas)throw new Error('não achei o Histórico de Confirmação de Matrícula');
+  const L=linhas.map(tr=>({codigo:norm(tr.children[0].textContent),ano:+norm(tr.children[1].textContent),confirmada:!!(tr.querySelectorAll('input[type=radio]')[0]||{}).checked}));
+  const ord=(a,b)=>b.ano-a.ano||(+b.codigo)-(+a.codigo);
+  return L.filter(l=>l.ano===anoAlvo&&l.confirmada).sort(ord)[0]||L.filter(l=>l.ano===anoAlvo).sort(ord)[0]||L.filter(l=>l.confirmada&&l.ano<=ANO_ATUAL).sort(ord)[0]||null}
+/* PDF da página da ficha: o texto de cada campo no mesmo lugar (Helvetica), em A4 */
+const CP1252={'€':0x80,'‚':0x82,'„':0x84,'…':0x85,'–':0x96,'—':0x97,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'™':0x99};
+const pdfTxt=t=>[...t].map(c=>{const o=c.charCodeAt(0);let b=o<256?o:(CP1252[c]||63);const ch=String.fromCharCode(b);return ch==='('||ch===')'||ch==='\\'?'\\'+ch:ch}).join('');
+if(window.__COLETOR_TESTE)window.__coletorPdfDaPagina=d=>pdfDaPagina(d);
+function pdfDaPagina(doc){const W0=Math.max(600,doc.documentElement.scrollWidth||800),k=(595-56)/W0,pageH=(842-56)/k;const itens=[];
+  const tw=doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=tw.nextNode())){if(!n.textContent.trim())continue;const el=n.parentElement;if(!el)continue;const cs=doc.defaultView.getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||/^(SCRIPT|STYLE)$/.test(el.tagName))continue;
+    const sz=parseFloat(cs.fontSize)||12,b=(+cs.fontWeight||400)>=600;const txt=n.textContent;const re=/\S+/g;let m;let linha=null;
+    while((m=re.exec(txt))){const r=doc.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const q=r.getBoundingClientRect();if(!q.width)continue;
+      if(linha&&Math.abs(linha.y-q.bottom)<2){linha.t+=' '+m[0]}else{if(linha)itens.push(linha);linha={x:q.left,y:q.bottom,t:m[0],sz,b}}}
+    if(linha)itens.push(linha)}
+  const pags=[];for(const it of itens){const p=Math.floor(it.y/pageH);(pags[p]=pags[p]||[]).push(it)}
+  const objs=[],off=[];let out='%PDF-1.4\n';const add=o=>{objs.push(o);return objs.length+2};
+  const pageIds=[];const conteudos=pags.map((lista,pi)=>(lista||[]).map(it=>`BT /${it.b?'F2':'F1'} ${(it.sz*k).toFixed(2)} Tf 1 0 0 1 ${(28+it.x*k).toFixed(2)} ${(842-28-(it.y-pi*pageH)*k+it.sz*k*0.2).toFixed(2)} Tm (${pdfTxt(it.t)}) Tj ET`).join('\n'));
+  const corpo=[];corpo.push('<< /Type /Catalog /Pages 2 0 R >>');corpo.push(null);corpo.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');corpo.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  for(const c of (conteudos.length?conteudos:[''])){const cid=corpo.length+1;corpo.push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);pageIds.push(corpo.length+1);corpo.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R >>`)}
+  corpo[1]=`<< /Type /Pages /Kids [${pageIds.map(i=>i+' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  corpo.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const x=out.length;out+=`xref\n0 ${corpo.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${corpo.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+  const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}
+async function fichaDeMatricula(mat,anoAlvo){const c=await confirmacaoDoAluno(mat,anoAlvo);if(!c)throw new Error('nenhuma confirmação de matrícula encontrada');
+  const fr=janela('__coletor_ficha');if(!await carrega(fr,'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave='+btoa(c.codigo)))throw new Error('a ficha não abriu');await dorme(400);
+  const doc=fr.contentDocument;const dados=lerFicha(doc.body.innerText||'');
+  /* conferência: a ficha tem que ser do mesmo aluno */
+  if(String(dados.matricula||'').replace(/\D/g,'')!==mat)throw new Error('a ficha aberta não é desta matrícula');
+  return {ano:c.ano,pdf:pdfDaPagina(doc),json:new Blob([JSON.stringify({app:'coletor-conexao',versao:1,origem:'ficha de matrícula '+c.ano,aluno:dados},null,1)],{type:'application/json'})}}
+
 if(/FichaConfirmacao\.aspx/i.test(location.pathname)){await modoFicha();return}
 
 /* ---------- painel ---------- */
@@ -154,7 +200,7 @@ button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.
 <div class="painel" data-p="nome"><label class="rot">Nome do aluno</label><div class="row"><input id="nome" placeholder="Ex.: Maria da Silva"><button class="pri" id="buscar">Buscar</button></div><div class="res" id="res"></div></div>
 <div class="painel" data-p="mat" hidden><label class="rot">Matrícula do aluno</label><div class="row"><input id="mat1" inputmode="numeric" placeholder="Ex.: 20210000000001"><button class="pri" id="baixar1">Baixar</button></div></div>
 <div class="painel" data-p="varios" hidden><label class="rot">Matrículas, uma por linha</label><textarea id="mats" placeholder="20210000000001&#10;20220000000002"></textarea><button class="pri" id="coletar">Baixar de todos</button></div>
-<details class="mais"><summary>Mais opções</summary><label style="display:block;margin:6px 0 0;font-size:13px"><input type="checkbox" id="pdf"> também em PDF (mais lento e pesado; o gerador usa o Excel)</label></details>
+<details class="mais"><summary>Mais opções</summary><label style="display:block;margin:6px 0 0;font-size:13px"><input type="checkbox" id="ficha" checked> ficha de matrícula (do último ano do aluno na escola)</label><label style="display:block;margin:6px 0 0;font-size:13px"><input type="checkbox" id="pdf"> FIAs e atas também em PDF (mais lento; o gerador usa o Excel)</label></details>
 <div class="est" id="est"><b id="est-t">Pronto para começar</b><span id="est-d">Escolha como procurar o aluno: por nome, por matrícula ou vários de uma vez.</span><div class="barra"><i id="est-b"></i></div></div>
 <div class="row fim"><button class="pri" id="salvar">Salvar as pastas no computador</button><button id="zip">ZIP</button><button id="parar" disabled>Parar</button></div>
 <div class="log" id="log">Aqui aparece o que o Coletor está fazendo.</div>
@@ -229,6 +275,11 @@ async function coletarAgora(lista,umSo){if(!$('parar').disabled){estado('aviso',
                 const nt=`ARF ${ano}${pa==='0'?'':' '+pa+'º semestre'} - turma ${seguro(tp.turma)}`;arqs.push([nt+'.xlsx',await exportaConferido(at.exp,'EXCELOPENXML')]);if(pdf)arqs.push([nt+'.pdf',await exportaConferido(at.exp,'PDF')]);feito.push(nt)}
               else falta.push(`Ata ${ano} turma ${tp.turma}: ${at.erro} (turma de outra escola?)`)}catch(e){if(e instanceof SessaoExpirada)throw e;falta.push(`Ata ${ano} turma ${tp.turma}: ${e.message}`)}}
           if(per==='ANUAL')break}}
+        /* ficha de matrícula do último ano em que o aluno esteve na escola (pelas FIAs baixadas) */
+        if(!parar&&$('ficha').checked&&feito.some(x=>x.startsWith('FIA'))){const anos=feito.map(x=>+((x.match(/^(?:FIA|ARF) (\d{4})/)||[])[1]||0)).filter(Boolean);const alvo=Math.max(...anos);
+          passo=`abrindo a ficha de matrícula (confirmação de ${alvo})`;situacaoRodando();
+          try{const f=await fichaDeMatricula(mat,alvo);arqs.push(['Ficha de Matricula '+f.ano+'.pdf',f.pdf],['aluno.json',f.json]);feito.push('Ficha de matrícula '+f.ano);log('  Ficha de matrícula '+f.ano)}
+          catch(e){if(e instanceof SessaoExpirada)throw e;falta.push('ficha de matrícula: '+e.message+' (abra a ficha no Conexão e clique no favorito)')}}
       }catch(e){if(e instanceof SessaoExpirada){sessao=e;break}throw e}
       if(parar)break;
       /* camada 6: o aluno tem que aparecer na ata da própria turma */
