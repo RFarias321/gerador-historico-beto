@@ -53,11 +53,13 @@ module.exports=async function(browser,fx){
   await pg.fill('#mats','20210000000001\nNOME SEM MATRICULA\n20210000000001\n20220000000002\n20230000000099');
   sessaoCai=0;armado=true;
   await pg.click('#coletar');
+  if(process.env.COLETOR_FOTOS){await pg.waitForSelector('#est.rodando');await pg.waitForTimeout(150);await (await pg.$('#est')).screenshot({path:process.env.COLETOR_FOTOS+'/rodando.png'})}
   for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/SESSÃO DO CONEXÃO EXPIROU|Erro/.test(t))break;await pg.waitForTimeout(100)}
   const aposQueda=await pg.evaluate(()=>JSON.parse(localStorage.getItem('coletor.feitos')||'{}'));
   // entra de novo e continua: o primeiro aluno é pulado
   await pg.click('#coletar');
   for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t.split('SESSÃO').pop()))break;await pg.waitForTimeout(100)}
+  if(process.env.COLETOR_FOTOS){await pg.waitForSelector('#est.ok, #est.aviso');await (await pg.$('.p')).screenshot({path:process.env.COLETOR_FOTOS+'/final.png'})}
   const log=await pg.$eval('#log',e=>e.textContent);
   // ficha de matrícula: o secretário abre a ficha e clica no favorito de novo
   await pg.goto(HOST+'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave=MTIz');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForTimeout(500);
