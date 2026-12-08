@@ -6,7 +6,7 @@
    - Ficha de matrícula: o secretário abre a ficha (Imprimir Matrícula) e clica no favorito de novo.
    O resultado é um ZIP com uma pasta por aluno, no formato que o gerador aceita. */
 (async()=>{
-const VERSAO='1.2';
+const VERSAO='1.3';
 const TESTE=!!window.__COLETOR_TESTE;
 if(!/(^|\.)conexao\.educacao\.rj\.gov\.br$/i.test(location.hostname)&&!TESTE){alert('O Coletor só funciona dentro do Conexão Educação, depois do login.');return}
 if(window.__coletorAberto&&!/FichaConfirmacao\.aspx/i.test(location.pathname)){window.__coletorAberto.mostrar();return}
@@ -21,14 +21,26 @@ const seguro=s=>norm(s).replace(/[\\/:*?"<>|]+/g,'-').slice(0,80);
 
 /* ---------- segurança: só endereços de relatório do próprio Conexão ---------- */
 function permitido(u){const x=new URL(u,location.origin+BASE);return x.origin===location.origin&&(x.pathname.startsWith(BASE)||/\/Reserved\.ReportViewerWebControl\.axd$/i.test(x.pathname))}
+class SessaoExpirada extends Error{}
+/* camada 2: falha passageira (rede, Conexão lento, erro 5xx) é repetida até 3 vezes, com espera crescente
+   camada 3: se o Conexão mandar para o login, a sessão expirou: para tudo, sem baixar página errada */
 async function pega(u,opt){const x=new URL(u,location.origin+BASE).href;if(!permitido(x))throw new Error('endereço fora dos relatórios (bloqueado por segurança)');
-  if(parar)throw new Error('parado');await dorme(PAUSA);const r=await fetch(x,Object.assign({credentials:'include'},opt||{}));if(!r.ok)throw new Error('o Conexão respondeu '+r.status);return r}
+  let ultimo=null;
+  for(let t=0;t<3;t++){if(parar)throw new Error('parado');await dorme(PAUSA*(t?3*t:1));
+    let r;try{r=await fetch(x,Object.assign({credentials:'include'},opt||{}))}catch(e){ultimo=new Error('sem resposta do Conexão (rede)');continue}
+    if(r.redirected&&!permitido(r.url))throw new SessaoExpirada('a sessão do Conexão expirou');
+    if(r.status===401||r.status===403)throw new SessaoExpirada('a sessão do Conexão expirou');
+    if(r.status>=500||r.status===429){ultimo=new Error('o Conexão respondeu '+r.status);continue}
+    if(!r.ok)throw new Error('o Conexão respondeu '+r.status);return r}
+  throw ultimo||new Error('o Conexão não respondeu')}
 
 /* ---------- relatórios SSRS (ReportViewer) por formulário, sem clicar na tela ---------- */
-function dadosForm(doc,esc){const fd=new URLSearchParams();const f=doc.querySelector('form');if(!f)throw new Error('a página do relatório não abriu (a sessão expirou? entre de novo no Conexão)');
+function dadosForm(doc,esc){const fd=new URLSearchParams();const f=doc.querySelector('form');if(!f)throw new SessaoExpirada('a página do relatório não abriu: a sessão do Conexão expirou');
   for(const el of f.querySelectorAll('input,select,textarea')){if(!el.name||['submit','image','button','file'].includes(el.type))continue;if((el.type==='checkbox'||el.type==='radio')&&!el.checked)continue;fd.set(el.name,esc[el.id]!=null?esc[el.id]:(el.value||''))}return fd}
 async function abrir(report,passos,alvo){const url=BASE+'PageViewer.aspx?report='+encodeURIComponent(report)+'&grp=GESTAO';
   let doc=html(await (await pega(url)).text());const esc={},txt={};
+  /* sem o formulário do relatório = não é a página do relatório (login, aviso, erro): para tudo em vez de seguir */
+  if(!doc.querySelector('form')||!doc.querySelector('[id^="rptViewer"]'))throw new SessaoExpirada('a página do relatório não abriu: a sessão do Conexão expirou');
   const acao=()=>new URL(doc.querySelector('form').getAttribute('action')||url,location.origin+BASE).href;
   const post=async fd=>html(await (await pega(acao(),{method:'POST',body:fd,headers:{'Content-Type':'application/x-www-form-urlencoded'}})).text());
   for(const [id,v] of passos){const el=doc.getElementById(id);if(!el)return {erro:'campo '+id+' não encontrado'};
@@ -42,6 +54,10 @@ async function abrir(report,passos,alvo){const url=BASE+'PageViewer.aspx?report=
   const res=(await post(fd)).documentElement.innerHTML;const m=res.match(/[^"'\s]*OpType=Export[^"'\s]*/);if(!m)return {vazio:true};
   return {txt,exp:m[0].replace(/&amp;/g,'&').split('\\/').join('/').split('\\u0026').join('&')}}
 async function exporta(exp,fmt){const r=await pega(exp.replace(/Format=[^&]*/,'Format='+fmt));return fmt==='CSV'?r.text():r.blob()}
+/* camada 4: o arquivo tem que ser Excel (começa com PK) ou PDF (começa com %PDF) de verdade; senão baixa de novo */
+async function arquivoOk(b,fmt){if(!b||b.size<200)return false;const u=new Uint8Array(await b.slice(0,4).arrayBuffer());
+  return fmt==='PDF'?String.fromCharCode(...u)==='%PDF':u[0]===0x50&&u[1]===0x4B}
+async function exportaConferido(exp,fmt){for(let t=0;t<3;t++){const b=await exporta(exp,fmt);if(await arquivoOk(b,fmt))return b}throw new Error('o arquivo '+fmt+' veio estragado 3 vezes')}
 const csvLinhas=t=>String(t||'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===','){out.push(cur);cur=''}else cur+=c}out.push(cur);return out});
 const placeholder=t=>!t||/^(<|\(|selecione|escolha|todos|todas|--)/i.test(t);
 
@@ -53,7 +69,9 @@ async function ata(ano,per,turma){const k=ano+'|'+per+'|'+turma;if(cacheAta.has(
   const r=await abrir(relAta(ano),[...passosAta(ano,per),['rptViewer_ctl00_ctl13_ddValue',t=>t===turma||t.startsWith(turma+'-')]]);
   const v=r.exp?{exp:r.exp,csv:await exporta(r.exp,'CSV'),ua:((r.txt||{}).rptViewer_ctl00_ctl13_ddValue||'').split('-').pop().replace(/\D/g,''),escola:(r.txt||{}).rptViewer_ctl00_ctl07_ddValue||''}:{erro:r.erro||'ata vazia'};cacheAta.set(k,v);return v}
 /* nome do aluno na ata (a FIA não traz o nome no CSV) */
-function nomeNaAta(csv,mat){for(const l of csvLinhas(csv)){const c=l.map(norm);if(!c.includes(mat))continue;
+/* a matrícula está na ata? true / false / null (a ata não mostra matrículas: não dá para conferir) */
+function matNaAta(csv,mat){let alguma=false;for(const l of csvLinhas(csv))for(const c of l){const d=String(c).replace(/\D/g,'');if(d.length>=9&&d.length<=16){alguma=true;if(d===mat)return true}}return alguma?false:null}
+function nomeNaAta(csv,mat){for(const l of csvLinhas(csv)){const c=l.map(norm);if(!c.some(x=>x.replace(/\D/g,'')===mat))continue;
     const n=c.filter(x=>/^[A-Za-zÀ-ÿ' .-]{5,}$/.test(x)&&x.split(' ').length>=2&&!/^(APROVADO|REPROVADO|RETIDO|PROMOVIDO|TRANSFERIDO|ABANDONO)/i.test(x)).sort((a,b)=>b.length-a.length)[0];if(n)return n.toUpperCase()}return ''}
 
 /* ---------- busca por nome: usa a pesquisa da página Alunos, numa janela escondida ----------
@@ -80,7 +98,10 @@ const DB='coletor-historico';
 const db=()=>new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('arquivos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function guarda(caminho,blob){const d=await db();await new Promise((res,rej)=>{const t=d.transaction('arquivos','readwrite');t.objectStore('arquivos').put(blob,caminho);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function todos(){const d=await db();return new Promise((res,rej)=>{const out=[];const t=d.transaction('arquivos');const c=t.objectStore('arquivos').openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else res(out)};c.onerror=()=>rej(c.error)})}
-async function apaga(){const d=await db();await new Promise(res=>{const t=d.transaction('arquivos','readwrite');t.objectStore('arquivos').clear();t.oncomplete=res})}
+const FEITOS='coletor.feitos';
+function feitos(){try{return JSON.parse(localStorage.getItem(FEITOS)||'{}')}catch(e){return {}}}
+function marcaFeito(m,v){const f=feitos();f[m]=v;try{localStorage.setItem(FEITOS,JSON.stringify(f))}catch(e){}}
+async function apaga(){try{localStorage.removeItem(FEITOS)}catch(e){}const d=await db();await new Promise(res=>{const t=d.transaction('arquivos','readwrite');t.objectStore('arquivos').clear();t.oncomplete=res})}
 
 /* ---------- ZIP simples (sem compressão), nomes em UTF-8 ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -124,6 +145,7 @@ button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.
 <div class="p"><button class="x" id="fechar" title="Fechar">×</button><h2>Coletor do Conexão</h2><small>versão ${VERSAO} · só leitura · nada sai deste computador</small>
 <h3>Matrículas (uma por linha)</h3><textarea id="mats" placeholder="20210000000001&#10;20220000000002"></textarea>
 <h3>Não sabe a matrícula? Busque pelo nome</h3><div class="row"><input id="nome" placeholder="Nome do aluno"><button id="buscar">Buscar</button></div><div class="res" id="res"></div>
+<label style="display:block;margin:10px 0 0;font-size:13px"><input type="checkbox" id="pdf"> também em PDF (mais lento e pesado; o gerador usa o Excel)</label>
 <button class="pri" id="coletar">Gerar as pastas</button><button id="parar" disabled>Parar</button><button id="zip">Baixar ZIP</button>
 <div class="log" id="log">Cole as matrículas e clique em Gerar as pastas. Cada aluno ganha uma pasta com as FIAs e as atas, em Excel e PDF.</div>
 <p class="nota">Ficha de matrícula (opcional): abra a ficha do aluno no Conexão (Imprimir Matrícula) e clique no favorito nessa página. · <a href="#" id="limpa">Apagar o que foi baixado</a></p></div>`;
@@ -141,27 +163,51 @@ $('buscar').onclick=async()=>{const n=norm($('nome').value);if(n.length<3){log('
 $('nome').onkeydown=e=>{if(e.key==='Enter')$('buscar').click()};
 $('parar').onclick=()=>{parar=true;log('Parando depois do pedido atual…')};
 $('limpa').onclick=async e=>{e.preventDefault();if(!confirm('Apagar tudo o que o Coletor baixou neste navegador?'))return;await apaga();cacheAta.clear();log('Apagado.')};
+/* camada 8: ZIP em partes de 10 alunos, para não travar o navegador com um arquivo enorme */
 $('zip').onclick=async()=>{const a=(await todos()).sort((x,y)=>x[0].localeCompare(y[0],'pt'));if(!a.length){log('Nada baixado ainda.');return}
-  const z=await zip(a);const u=URL.createObjectURL(z);const l=document.createElement('a');l.href=u;l.download=`Documentos historicos ${new Date().toISOString().slice(0,10)}.zip`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  log('ZIP baixado. Arraste no Gerador de Histórico. Depois clique em "Apagar o que foi baixado".')};
-$('coletar').onclick=async()=>{const mats=[...new Set($('mats').value.split(/\n/).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=9))];if(!mats.length){log('Cole pelo menos uma matrícula.');return}
-  parar=false;$('coletar').disabled=true;$('parar').disabled=false;const leia=[`Coletor do Conexão ${VERSAO} · ${new Date().toLocaleString('pt-BR')}`,''];
-  try{for(const [i,mat] of mats.entries()){if(parar)break;const arqs=[],feito=[],falta=[];let nome=nomes.get(mat)||'',uaEscola=null;log(`(${i+1}/${mats.length}) ${nome||mat}`);
+  const leia=a.filter(([k])=>/\/LEIA-ME\.txt$/.test(k)),porAluno=new Map();for(const it of a){const p=it[0].split('/');if(p.length<3)continue;if(!porAluno.has(p[1]))porAluno.set(p[1],[]);porAluno.get(p[1]).push(it)}
+  const alunos=[...porAluno.keys()],partes=Math.max(1,Math.ceil(alunos.length/10)),dia=new Date().toISOString().slice(0,10);
+  for(let i=0;i<partes;i++){const lista=leia.concat(...alunos.slice(i*10,i*10+10).map(k=>porAluno.get(k)));const z=await zip(lista);const u=URL.createObjectURL(z);const l=document.createElement('a');l.href=u;
+    l.download=partes>1?`Documentos historicos ${dia} parte ${i+1} de ${partes}.zip`:`Documentos historicos ${dia}.zip`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);await dorme(800)}
+  log(partes>1?`${partes} ZIPs baixados (10 alunos em cada). Arraste todos juntos no Gerador de Histórico.`:'ZIP baixado. Arraste no Gerador de Histórico.');log('Depois clique em "Apagar o que foi baixado".')};
+$('coletar').onclick=async()=>{
+  /* camada 1: conferir as matrículas antes de começar */
+  const linhas=$('mats').value.split(/\n/).map(x=>x.trim()).filter(Boolean);const invalidas=[],vistas=new Set(),mats=[];
+  for(const l of linhas){const m=l.replace(/\D/g,'');if(m.length<9||m.length>16||/[A-Za-z]{3,}/.test(l.replace(/;.*/,''))){invalidas.push(l);continue}if(vistas.has(m))continue;vistas.add(m);mats.push(m)}
+  if(!mats.length){log('Cole pelo menos uma matrícula válida (só números, de 9 a 16 dígitos).');return}
+  const F=feitos();const jaOk=mats.filter(m=>F[m]&&F[m].status==='ok'),fazer=mats.filter(m=>!(F[m]&&F[m].status==='ok'));
+  if(!confirm(`${mats.length} matrícula(s) válida(s)`+(linhas.length-mats.length-invalidas.length>0?`, ${linhas.length-mats.length-invalidas.length} repetida(s) ignorada(s)`:'')+(invalidas.length?`\nIgnoradas por não parecerem matrícula: ${invalidas.slice(0,5).join(' | ')}${invalidas.length>5?'…':''}`:'')+(jaOk.length?`\n${jaOk.length} já foram coletadas antes e serão puladas.`:'')+`\n\nColetar ${fazer.length} aluno(s) agora?`))return;
+  parar=false;$('coletar').disabled=true;$('parar').disabled=false;const pdf=$('pdf').checked;let sessao=null;
+  try{for(const [i,mat] of fazer.entries()){if(parar)break;const arqs=[],feito=[],falta=[];let nome=nomes.get(mat)||'',uaEscola=null,naAta=null;log(`(${i+1}/${fazer.length}) ${nome||mat}`);
+      try{
       for(const ano of anosDe(mat)){if(parar)break;
-        for(const per of ['ANUAL','PRIMEIRO','SEGUNDO']){if(parar)break;let r;try{r=await abrir(relFia(ano),[['rptViewer_ctl00_ctl03_txtValue',mat],['rptViewer_ctl00_ctl05_ddValue',String(ano)],['rptViewer_ctl00_ctl07_ddValue',per]])}catch(e){if(parar)break;falta.push(`FIA ${ano} ${per}: ${e.message}`);continue}
+        for(const per of ['ANUAL','PRIMEIRO','SEGUNDO']){if(parar)break;let r;try{r=await abrir(relFia(ano),[['rptViewer_ctl00_ctl03_txtValue',mat],['rptViewer_ctl00_ctl05_ddValue',String(ano)],['rptViewer_ctl00_ctl07_ddValue',per]])}catch(e){if(e instanceof SessaoExpirada)throw e;if(parar)break;falta.push(`FIA ${ano} ${per}: ${e.message}`);continue}
           if(!r.exp){if(r.erro&&per==='ANUAL')falta.push(`FIA ${ano}: ${r.erro}`);continue}
           const ents=enturmacoes(await exporta(r.exp,'CSV'));if(!ents.length)continue;const tp=turmaPrincipal(ents);if(!tp)continue;
           const na=`FIA ${ano}${per==='ANUAL'?'':per==='PRIMEIRO'?' 1º semestre':' 2º semestre'}${tp.serie?' - '+tp.serie+'ª série':''}${tp.turma?' - turma '+seguro(tp.turma):''}`;
-          arqs.push([na+'.xlsx',await exporta(r.exp,'EXCELOPENXML')],[na+'.pdf',await exporta(r.exp,'PDF')]);feito.push(na);log('  '+na);
+          try{arqs.push([na+'.xlsx',await exportaConferido(r.exp,'EXCELOPENXML')]);if(pdf)arqs.push([na+'.pdf',await exportaConferido(r.exp,'PDF')]);feito.push(na);log('  '+na)}catch(e){if(e instanceof SessaoExpirada)throw e;falta.push(`${na}: ${e.message}`)}
           if(tp.turma){const pa=per==='ANUAL'?'0':per==='PRIMEIRO'?'1':'2';try{const at=await ata(ano,pa,tp.turma);
-              if(at.exp){if(!nome)nome=nomeNaAta(at.csv,mat);if(at.ua&&at.ua.length>=5)uaEscola={ua:at.ua,curto:at.escola};const nt=`ARF ${ano}${pa==='0'?'':' '+pa+'º semestre'} - turma ${seguro(tp.turma)}`;arqs.push([nt+'.xlsx',await exporta(at.exp,'EXCELOPENXML')],[nt+'.pdf',await exporta(at.exp,'PDF')]);feito.push(nt)}
-              else falta.push(`Ata ${ano} turma ${tp.turma}: ${at.erro} (turma de outra escola?)`)}catch(e){falta.push(`Ata ${ano} turma ${tp.turma}: ${e.message}`)}}
+              if(at.exp){const nn=nomeNaAta(at.csv,mat);if(nn&&!nome)nome=nn;const na2=matNaAta(at.csv,mat);if(na2===true)naAta=true;else if(na2===false&&naAta==null)naAta=false;if(at.ua&&at.ua.length>=5)uaEscola={ua:at.ua,curto:at.escola};
+                const nt=`ARF ${ano}${pa==='0'?'':' '+pa+'º semestre'} - turma ${seguro(tp.turma)}`;arqs.push([nt+'.xlsx',await exportaConferido(at.exp,'EXCELOPENXML')]);if(pdf)arqs.push([nt+'.pdf',await exportaConferido(at.exp,'PDF')]);feito.push(nt)}
+              else falta.push(`Ata ${ano} turma ${tp.turma}: ${at.erro} (turma de outra escola?)`)}catch(e){if(e instanceof SessaoExpirada)throw e;falta.push(`Ata ${ano} turma ${tp.turma}: ${e.message}`)}}
           if(per==='ANUAL')break}}
+      }catch(e){if(e instanceof SessaoExpirada){sessao=e;break}throw e}
+      if(parar)break;
+      /* camada 6: o aluno tem que aparecer na ata da própria turma */
+      if(naAta===false)falta.push('a matrícula não aparece na ata da turma: confira se é o aluno certo');
+      if(!feito.some(x=>x.startsWith('FIA')))falta.push('nenhuma FIA de ensino médio encontrada: confira a matrícula');
       const pasta='Documentos historicos/'+(nome?seguro(nome)+' - ':'')+mat;for(const [n,b] of arqs)await guarda(`${pasta}/${n}`,b);
       if(uaEscola)await guarda(`${pasta}/coletor.json`,new Blob([JSON.stringify({app:'coletor-conexao',versao:1,escola:uaEscola})],{type:'application/json'}));
-      if(!arqs.length)falta.push('nenhuma FIA de ensino médio encontrada');
-      leia.push(`${nome||'(nome não encontrado)'} - ${mat}`,...feito.map(x=>'  ok: '+x),...falta.map(x=>'  FALTA: '+x),'')}
-    leia.push(parar?'Interrompido pelo botão Parar.':'Terminado.');await guarda('Documentos historicos/LEIA-ME.txt',new Blob([leia.join('\r\n')],{type:'text/plain'}));
-    log(parar?'Parado.':'Terminado. Clique em Baixar ZIP.')}
-  catch(e){log('Erro: '+e.message)}finally{$('coletar').disabled=false;$('parar').disabled=true}};
+      /* camada 5: cada aluno terminado fica anotado; se cair, recomeça do próximo */
+      marcaFeito(mat,{nome,status:falta.length?'pendente':'ok',feito,falta,em:Date.now()});log(falta.length?`  PENDÊNCIA: ${falta[0]}`:'  ok')}
+    if(sessao)log('\nA SESSÃO DO CONEXÃO EXPIROU. Entre de novo no Conexão (pode ser em outra aba), volte aqui e clique em "Gerar as pastas": ele continua de onde parou. Nada errado foi guardado.');
+    /* camada 7: relatório de tudo o que já foi coletado */
+    const T=feitos(),lista=Object.entries(T),ok=lista.filter(([,v])=>v.status==='ok'),pend=lista.filter(([,v])=>v.status!=='ok'),faltam=mats.filter(m=>!T[m]);
+    const leia=[`Coletor do Conexão ${VERSAO} · ${new Date().toLocaleString('pt-BR')}`,'',`RESUMO: ${ok.length} completo(s), ${pend.length} com pendência`+(faltam.length?`, ${faltam.length} ainda não coletado(s)`:''),
+      ...pend.map(([m,v])=>`  PENDENTE: ${v.nome||'(nome não encontrado)'} - ${m}: ${v.falta.join('; ')}`),...faltam.map(m=>`  NÃO COLETADO: ${m}`),'',
+      ...lista.flatMap(([m,v])=>[`${v.nome||'(nome não encontrado)'} - ${m}`,...v.feito.map(x=>'  ok: '+x),...v.falta.map(x=>'  FALTA: '+x),'']),'Ficha de matrícula: abra a ficha de cada aluno no Conexão e clique no favorito (opcional).'];
+    await guarda('Documentos historicos/LEIA-ME.txt',new Blob([leia.join('\r\n')],{type:'text/plain'}));
+    log(`\nRESUMO: ${ok.length} completo(s), ${pend.length} com pendência`+(faltam.length?`, ${faltam.length} ainda não coletado(s)`:'')+'.');for(const [m,v] of pend)log(`  PENDENTE ${v.nome||m}: ${v.falta[0]}`);
+    if(!sessao&&!parar)log('Terminado. Clique em Baixar ZIP.')}
+  catch(e){log('Erro: '+e.message+'. O que já foi coletado está guardado; clique em "Gerar as pastas" para continuar.')}finally{$('coletar').disabled=false;$('parar').disabled=true}};
 })();

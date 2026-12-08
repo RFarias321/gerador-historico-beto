@@ -19,18 +19,19 @@ function form(report,q){const fia=/Ficha/.test(report);const opt=(id,arr,ch)=>`<
     :`${opt('rptViewer_ctl00_ctl03_ddValue',['&lt;Selecione&gt;','METROPOLITANA III'],1)}${opt('rptViewer_ctl00_ctl05_ddValue',['&lt;Selecione&gt;','RIO DE JANEIRO'],1)}${opt('rptViewer_ctl00_ctl07_ddValue',['&lt;Selecione&gt;','CE TESTE'],1)}${opt('rptViewer_ctl00_ctl09_ddValue',anos,1)}${opt('rptViewer_ctl00_ctl11_ddValue',['0','1','2'],1)}${opt('rptViewer_ctl00_ctl13_ddValue',['&lt;Selecione&gt;','1001-186959','2001-186959','3001-186959','EJA_GD_III01-186959','EJA_GD_IV01-186959'])}`;
   return `<html><body><form method="post" action="./PageViewer.aspx?report=${report}&amp;grp=GESTAO"><input type="hidden" name="__VIEWSTATE" value="x">${campos}<input type="submit" id="rptViewer_ctl00_ctl00" name="rptViewer$ctl00$ctl00" value="View Report"></form></body></html>`}
 module.exports=async function(browser,fx){
-  const pedidos=[];const ctx=await browser.newContext({acceptDownloads:true});const pg=await ctx.newPage();
+  const pedidos=[];let falhas500=1,sessaoCai=0,armado=false;const ctx=await browser.newContext({acceptDownloads:true});const pg=await ctx.newPage();
   pg.on('dialog',d=>d.accept());
   await ctx.route(HOST+'/**',async r=>{const u=new URL(r.request().url());pedidos.push(u.pathname);const m=r.request().method();
     if(/Inicio\.aspx$/.test(u.pathname))return r.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><h1>Conexão (falso)</h1></body></html>'});
     if(/FichaConfirmacao\.aspx$/.test(u.pathname))return r.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body><div>Dados Pessoais</div><div>Nome: ALUNO REGULAR FICTICIO</div><div>Data de Nascimento: 01/02/2005   Sexo: M</div><div>Nacionalidade: BRASILEIRA</div><div>Naturalidade: RIO DE JANEIRO   UF Nascimento: RJ</div><div>Matrícula: 20210000000001</div><div>Nome mãe: MAE FICTICIA</div><div>Nome Pai: PAI FICTICIO</div><div>CPF: 529.982.247-25</div><div>Endereço: RUA FICTICIA 1</div><div>Número do Documento: 123456789   Órgão Emissor: DETRAN/RJ   Data de Expedição: 03/04/2019</div></body></html>'});
     if(/PageViewer\.aspx$/.test(u.pathname)){const report=u.searchParams.get('report');
+      if(m==='GET'&&sessaoCai===1){sessaoCai=2;return r.fulfill({contentType:'text/html; charset=utf-8',body:'<html><body>Tela de login</body></html>'})}
       if(m==='GET')return r.fulfill({contentType:'text/html; charset=utf-8',body:form(report,u)});
-      const fd=new URLSearchParams(r.request().postData()||'');if(fd.get('__EVENTTARGET'))return r.fulfill({contentType:'text/html; charset=utf-8',body:form(report,u)});
+      const fd=new URLSearchParams(r.request().postData()||'');if(sessaoCai===0&&armado&&(r.request().postData()||'').includes('20220000000002'))sessaoCai=1;if(fd.get('__EVENTTARGET'))return r.fulfill({contentType:'text/html; charset=utf-8',body:form(report,u)});
       const anos=['',...Array.from({length:12},(_, i)=>String(2015+i))];
       const k=/Ficha/.test(report)?['fia',fd.get('rptViewer$ctl00$ctl03$txtValue'),anos[+fd.get('rptViewer$ctl00$ctl05$ddValue')],['ANUAL','PRIMEIRO','SEGUNDO'][+fd.get('rptViewer$ctl00$ctl07$ddValue')]].join('|'):['ata',anos[+fd.get('rptViewer$ctl00$ctl09$ddValue')]].join('|');
       return r.fulfill({contentType:'text/html; charset=utf-8',body:`<html><body><script>var x={"ExportUrlBase":"\\/ConexaoEducacao\\/Relatorio\\/Reserved.ReportViewerWebControl.axd?ReportSession=abc\\u0026OpType=Export\\u0026K=${encodeURIComponent(k)}\\u0026Format="};</script></body></html>`})}
-    if(/Reserved\.ReportViewerWebControl\.axd$/.test(u.pathname)){const [t,mat,ano,per]=decodeURIComponent(u.searchParams.get('K')).split('|');const f=u.searchParams.get('Format');
+    if(/Reserved\.ReportViewerWebControl\.axd$/.test(u.pathname)){if(falhas500>0){falhas500--;return r.fulfill({status:500,body:'erro passageiro'})}const [t,mat,ano,per]=decodeURIComponent(u.searchParams.get('K')).split('|');const f=u.searchParams.get('Format');
       if(f==='CSV')return r.fulfill({contentType:'text/csv',body:t==='fia'?csvFia(mat,ano,per):csvAta()});
       if(f==='PDF')return r.fulfill({contentType:'application/pdf',body:'%PDF-1.4 falso'});
       return r.fulfill({contentType:'application/octet-stream',body:fs.readFileSync(fx('FIA_2021.xlsx'))})}
@@ -48,8 +49,15 @@ module.exports=async function(browser,fx){
   const homonimos=await pg.$$eval('#res > div',d=>d.map(x=>x.textContent.replace(/Adicionar$/,'').trim()));
   await pg.click('#res > div:nth-of-type(2) button');const salvouCadastro=await pg.evaluate(()=>{const f=document.getElementById('__coletor_busca');return f&&f.contentDocument.title==='SALVOU'});
   const adicionada=await pg.$eval('#mats',e=>e.value);
-  await pg.fill('#mats','20210000000001\n20220000000002');await pg.click('#coletar');
-  for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t))break;await pg.waitForTimeout(100)}
+  // matrículas com uma linha inválida e uma repetida; a sessão cai no meio do segundo aluno
+  await pg.fill('#mats','20210000000001\nNOME SEM MATRICULA\n20210000000001\n20220000000002\n20230000000099');
+  sessaoCai=0;armado=true;
+  await pg.click('#coletar');
+  for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/SESSÃO DO CONEXÃO EXPIROU|Erro/.test(t))break;await pg.waitForTimeout(100)}
+  const aposQueda=await pg.evaluate(()=>JSON.parse(localStorage.getItem('coletor.feitos')||'{}'));
+  // entra de novo e continua: o primeiro aluno é pulado
+  await pg.click('#coletar');
+  for(let i=0;i<600;i++){const t=await pg.$eval('#log',e=>e.textContent);if(/Terminado|Erro/.test(t.split('SESSÃO').pop()))break;await pg.waitForTimeout(100)}
   const log=await pg.$eval('#log',e=>e.textContent);
   // ficha de matrícula: o secretário abre a ficha e clica no favorito de novo
   await pg.goto(HOST+'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave=MTIz');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForTimeout(500);
@@ -61,6 +69,6 @@ module.exports=async function(browser,fx){
     for(let i=0;i<n;i++){const nl=buf.readUInt16LE(p+28),off=buf.readUInt32LE(p+42),nome=buf.slice(p+46,p+46+nl).toString('utf8');nomes.push(nome);
       if(/aluno\.json$/.test(nome)){const ln=buf.readUInt16LE(off+26),sz=buf.readUInt32LE(off+18);json=JSON.parse(buf.slice(off+30+ln,off+30+ln+sz).toString('utf8'))}p+=46+nl}}
   await ctx.close();
-  return {homonimos,adicionada,salvouCadastro,
+  return {homonimos,adicionada,salvouCadastro,retomada:{feitosAntesDeCair:Object.keys(aposQueda).length,repetiuPassageira:falhas500===0},pendencias:(log.match(/PENDENTE [^\n]*/g)||[]),resumo:(log.match(/RESUMO: [^\n]*/g)||[]).pop(),
     sóRelatóriosEBusca:pedidos.every(p=>/\/Relatorio\/|Inicio\.aspx|FichaConfirmacao\.aspx|Alunos\.aspx/.test(p)),
     zip:nomes.sort(),ficha:json&&json.aluno,fichaSemCpfEndereco:!!json&&!/529\.982|RUA FICTICIA/.test(JSON.stringify(json)),terminou:/Terminado/.test(log)}};

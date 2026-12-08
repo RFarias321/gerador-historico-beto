@@ -299,7 +299,7 @@
         "mae": "Mae Ficticia do Coletor"
       }
     ],
-    "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 1 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt)."
+    "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 2 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt, LEIA-ME.txt)."
   },
   "coletor": {
     "homonimos": [
@@ -308,28 +308,26 @@
     ],
     "adicionada": "20230000000004",
     "salvouCadastro": false,
+    "retomada": {
+      "feitosAntesDeCair": 1,
+      "repetiuPassageira": true
+    },
+    "pendencias": [
+      "PENDENTE 20230000000099: nenhuma FIA de ensino médio encontrada: confira a matrícula"
+    ],
+    "resumo": "RESUMO: 2 completo(s), 1 com pendência.",
     "sóRelatóriosEBusca": true,
     "zip": [
-      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 1º semestre - turma EJA_GD_III01.xlsx",
-      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 2º semestre - turma EJA_GD_IV01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/ARF 2024 2º semestre - turma EJA_GD_IV01.xlsx",
-      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 1º semestre - 3ª série - turma EJA_GD_III01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 1º semestre - 3ª série - turma EJA_GD_III01.xlsx",
-      "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.pdf",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/FIA 2024 2º semestre - 4ª série - turma EJA_GD_IV01.xlsx",
       "Documentos historicos/ALUNA EJA FICTICIA - 20220000000002/coletor.json",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2021 - turma 1001.xlsx",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2022 - turma 2001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2022 - turma 2001.xlsx",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2023 - turma 3001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/ARF 2023 - turma 3001.xlsx",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2021 - 1ª série - turma 1001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2021 - 1ª série - turma 1001.xlsx",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2022 - 2ª série - turma 2001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2022 - 2ª série - turma 2001.xlsx",
-      "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.pdf",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/FIA 2023 - 3ª série - turma 3001.xlsx",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/aluno.json",
       "Documentos historicos/ALUNO REGULAR FICTICIO - 20210000000001/coletor.json",

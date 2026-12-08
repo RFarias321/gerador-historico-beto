@@ -130,7 +130,7 @@ const LIMITE_ZIP=400*1024*1024;
 async function abrirZips(lista){const out=[],erros=[];let total=0;
   for(const f of lista){if(!/\.zip$/i.test(f.name)){out.push(f);continue}
     try{const z=await JSZip.loadAsync(f);for(const e of Object.values(z.files)){if(e.dir)continue;const tam=(e._data&&e._data.uncompressedSize)||0;total+=tam;if(total>LIMITE_ZIP)throw new Error('o conteúdo passa de 400 MB');
-      const nome=e.name.split('/').pop();const nf=new File([await e.async('arraybuffer')],nome);nf._caminho=f.name.replace(/\.zip$/i,'')+'/'+e.name;out.push(nf)}}
+      const nome=e.name.split('/').pop();const nf=new File([await e.async('arraybuffer')],nome);nf._caminho=(e.name.includes('/')?'':f.name.replace(/\.zip$/i,'')+'/')+e.name;out.push(nf)}}
     catch(e){erros.push(`${f.name}: ${e.message||e}`)}}
   return {out,erros}}
 const _cam=f=>String(f._caminho||f.webkitRelativePath||f.name);

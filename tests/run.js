@@ -149,7 +149,9 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
           z.file(r+'ALUNO REGULAR FICTICIO/aluno.json',JSON.stringify({app:'coletor-conexao',versao:1,aluno:{mae:'MAE FICTICIA DO COLETOR',identidade:'111222333',orgao:'DETRAN/RJ'}}));
           for(const n of ['eja_1.xlsx','eja_2.xlsx','eja_3.xlsx','eja_4.xlsx'])z.file(r+'ALUNA EJA FICTICIA/'+n,b(n));
           z.file(r+'_Ano 2026 em andamento/QUALQUER - FIA 2026.xlsx',b('FIA_2023.xlsx'));
-          const blob=await z.generateAsync({type:'blob'});window.__p=aceitarArquivos([new File([blob],'coletor.zip')],false)},arq);
+          /* em duas partes, como o Coletor entrega com muitos alunos */
+          const z2=new JSZip();for(const n of Object.keys(z.files)){if(/ALUNA EJA/.test(n)&&!z.files[n].dir){z2.file(n,await z.file(n).async('uint8array'));z.remove(n)}}z2.file(r+'LEIA-ME.txt','parte 2');
+          const blob=await z.generateAsync({type:'blob'}),blob2=await z2.generateAsync({type:'blob'});window.__p=aceitarArquivos([new File([blob],'coletor parte 1 de 2.zip'),new File([blob2],'coletor parte 2 de 2.zip')],false)},arq);
         await esperar(x,()=>!!document.querySelector('.mdl [data-mi="1"]'));await x.click('.mdl [data-mi="1"]');
         await x.evaluate(()=>window.__p);await x.waitForTimeout(500);
         return x.evaluate(()=>({turma:!!(TURMA&&TURMA.on),alunos:TURMA.alunos.map(w=>({pasta:w.nome,ensino:w.state.mode,anos:w.state.periods.map(p=>p.ano).filter(Boolean),docs:w.files.length,mae:w.state.aluno.mae||''})).sort((a,b)=>a.ensino.localeCompare(b.ensino)),status:document.querySelector('#status').textContent}))})();
