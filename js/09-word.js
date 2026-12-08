@@ -102,3 +102,11 @@ async function exportarTudo(){if(!READY)return;const btn=$('#dl-tudo');btn.disab
 
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.id==='dl-word')guard('xlsx',()=>baixarWord());else if(b.id==='dl-tudo')guard('xlsx',()=>exportarTudo())});
+
+/* botão "Baixar do Conexão": abre o Conexão numa aba nova e lembra o passo a passo.
+   O navegador não deixa um site abrir o painel dentro de outro site: o painel abre pelo favorito. */
+document.addEventListener('click',async e=>{const b=e.target&&e.target.closest&&e.target.closest('#btn-coletor');if(!b)return;
+  const PAG='https://rfarias321.github.io/gerador-historico-beto/coletor.html';
+  const r=await askModal(`<h3>Baixar os documentos do Conexão</h3><ol style="margin:0 0 8px;padding-left:20px;line-height:1.6"><li>Clique em <b>Abrir o Conexão</b>: ele abre numa aba nova.</li><li>Entre com o seu usuário, senha e o código da imagem.</li><li>Clique no favorito <b>Coletor do Conexão</b> na barra de favoritos.</li><li>No painel, procure o aluno <b>por nome</b>, <b>por matrícula</b> ou <b>vários de uma vez</b> e clique em Baixar.</li><li>Clique em <b>Salvar as pastas no computador</b> e arraste a pasta do aluno aqui no passo 1.</li></ol><p class="hint">Ainda não tem o favorito, ou ele mostra uma versão antiga? Clique em <b>Instalar o favorito</b>.</p>`,
+    [{label:'Instalar o favorito',value:'inst'},{label:'Fechar',value:null},{label:'Abrir o Conexão',value:'abrir',primary:true}],{wide:true});
+  if(r==='abrir')window.open('https://conexao.educacao.rj.gov.br/','_blank','noopener');else if(r==='inst')window.open(PAG,'_blank','noopener')});

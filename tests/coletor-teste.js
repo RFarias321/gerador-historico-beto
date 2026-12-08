@@ -43,12 +43,16 @@ module.exports=async function(browser,fx){
     return r.fulfill({status:404,body:''})});
   const codigo=fs.readFileSync(path.join(__dirname,'..','coletor','coletor-conexao.js'),'utf8');
   await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true;try{indexedDB.deleteDatabase('coletor-historico')}catch(e){}});
-  await pg.addScriptTag({content:codigo});await pg.waitForSelector('#mats');
+  await pg.addScriptTag({content:codigo});await pg.waitForSelector('#nome');
   // busca por nome com homônimos: aparecem matrícula e mãe para escolher
   await pg.fill('#nome','Ana Paula dos Santos');await pg.click('#buscar');await pg.waitForSelector('#res button');
   const homonimos=await pg.$$eval('#res > div',d=>d.map(x=>x.textContent.replace(/Adicionar$/,'').trim()));
-  await pg.click('#res > div:nth-of-type(2) button');const salvouCadastro=await pg.evaluate(()=>{const f=document.getElementById('__coletor_busca');return f&&f.contentDocument.title==='SALVOU'});
-  const adicionada=await pg.$eval('#mats',e=>e.value);
+  await pg.click('#res > div:nth-of-type(2) button');await pg.waitForSelector('#est.ok, #est.aviso');const salvouCadastro=await pg.evaluate(()=>{const f=document.getElementById('__coletor_busca');return f&&f.contentDocument.title==='SALVOU'});
+  const adicionada=await pg.$eval('#est-t',e=>e.textContent.replace(/em \d+ s/,'em N s'));
+  // por matrícula: digita e baixa
+  await pg.click('.aba[data-aba="mat"]');await pg.fill('#mat1','2021');await pg.click('#baixar1');const curta=await pg.$eval('#est-t',e=>e.textContent);
+  await pg.evaluate(()=>{localStorage.removeItem('coletor.feitos')});
+  await pg.click('.aba[data-aba="varios"]');
   // matrículas com uma linha inválida e uma repetida; a sessão cai no meio do segundo aluno
   await pg.fill('#mats','20210000000001\nNOME SEM MATRICULA\n20210000000001\n20220000000002\n20230000000099');
   sessaoCai=0;armado=true;
@@ -63,7 +67,7 @@ module.exports=async function(browser,fx){
   const log=await pg.$eval('#log',e=>e.textContent);
   // ficha de matrícula: o secretário abre a ficha e clica no favorito de novo
   await pg.goto(HOST+'/ConexaoEducacao/Academico/FichaConfirmacao.aspx?Chave=MTIz');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForTimeout(500);
-  await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForSelector('#zip');await pg.waitForTimeout(300);
+  await pg.goto(HOST+'/ConexaoEducacao/Inicio.aspx');await pg.evaluate(()=>{window.__COLETOR_TESTE=true});await pg.addScriptTag({content:codigo});await pg.waitForSelector('#salvar');await pg.waitForTimeout(300);
   // salvar direto numa pasta: uma pasta falsa em memória faz o papel do disco
   await pg.evaluate(()=>{window.__arqs=[];const dir=nome=>({name:nome.split('/')[0],getDirectoryHandle:async n=>dir(nome+'/'+n),getFileHandle:async n=>({createWritable:async()=>({write:async()=>{window.__arqs.push(nome+'/'+n)},close:async()=>{}})})});window.showDirectoryPicker=async()=>dir('Downloads')});
   await pg.click('#salvar');await pg.waitForSelector('#est.ok, #est.erro');const salvouPastas=await pg.evaluate(()=>window.__arqs.filter(n=>!/LEIA-ME/.test(n)).map(n=>n.split('/').slice(0,2).join('/')).filter((v,i,a)=>a.indexOf(v)===i).sort());
@@ -74,6 +78,6 @@ module.exports=async function(browser,fx){
     for(let i=0;i<n;i++){const nl=buf.readUInt16LE(p+28),off=buf.readUInt32LE(p+42),nome=buf.slice(p+46,p+46+nl).toString('utf8');nomes.push(nome);
       if(/aluno\.json$/.test(nome)){const ln=buf.readUInt16LE(off+26),sz=buf.readUInt32LE(off+18);json=JSON.parse(buf.slice(off+30+ln,off+30+ln+sz).toString('utf8'))}p+=46+nl}}
   await ctx.close();
-  return {salvouPastas,homonimos,adicionada,salvouCadastro,retomada:{feitosAntesDeCair:Object.keys(aposQueda).length,repetiuPassageira:falhas500===0},pendencias:(log.match(/PENDENTE [^\n]*/g)||[]),resumo:(log.match(/RESUMO: [^\n]*/g)||[]).pop(),
+  return {salvouPastas,homonimos,adicionada,matriculaCurta:curta,salvouCadastro,retomada:{feitosAntesDeCair:Object.keys(aposQueda).length,repetiuPassageira:falhas500===0},pendencias:(log.match(/PENDENTE [^\n]*/g)||[]),resumo:(log.match(/RESUMO: [^\n]*/g)||[]).pop(),
     sóRelatóriosEBusca:pedidos.every(p=>/\/Relatorio\/|Inicio\.aspx|FichaConfirmacao\.aspx|Alunos\.aspx/.test(p)),
     zip:nomes.sort(),ficha:json&&json.aluno,fichaSemCpfEndereco:!!json&&!/529\.982|RUA FICTICIA/.test(JSON.stringify(json)),terminou:/Terminado/.test(log)}};

@@ -307,16 +307,18 @@
       "Downloads/ALUNO REGULAR FICTICIO - 20210000000001"
     ],
     "homonimos": [
-      "ANA PAULA DOS SANTOS FICTICIA20230000000003 · MAE UM FICTICIA · 01/01/2007",
-      "ANA PAULA DOS SANTOS FICTICIA20230000000004 · MAE DOIS FICTICIA · 05/09/2006"
+      "ANA PAULA DOS SANTOS FICTICIA20230000000003 · MAE UM FICTICIA · 01/01/2007Baixar",
+      "ANA PAULA DOS SANTOS FICTICIA20230000000004 · MAE DOIS FICTICIA · 05/09/2006Baixar"
     ],
-    "adicionada": "20230000000004",
+    "adicionada": "⚠ Terminou em N s: 0 completo(s), 1 com pendência",
+    "matriculaCurta": "⚠ Matrícula incompleta",
     "salvouCadastro": false,
     "retomada": {
       "feitosAntesDeCair": 1,
       "repetiuPassageira": true
     },
     "pendencias": [
+      "PENDENTE ANA PAULA DOS SANTOS FICTICIA: nenhuma FIA de ensino médio encontrada: confira a matrícula",
       "PENDENTE 20230000000099: nenhuma FIA de ensino médio encontrada: confira a matrícula"
     ],
     "resumo": "RESUMO: 2 completo(s), 1 com pendência.",
