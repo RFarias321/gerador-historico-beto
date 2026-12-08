@@ -302,6 +302,10 @@
     "status": "Turma: 2 aluno(s) lido(s) das pastas. Abra cada um no resumo para conferir. 1 arquivo(s) do ano em andamento ficaram de fora; 2 arquivo(s) de outro tipo ignorado(s) (LEIA-ME.txt, LEIA-ME.txt)."
   },
   "coletor": {
+    "salvouPastas": [
+      "Downloads/ALUNA EJA FICTICIA - 20220000000002",
+      "Downloads/ALUNO REGULAR FICTICIO - 20210000000001"
+    ],
     "homonimos": [
       "ANA PAULA DOS SANTOS FICTICIA20230000000003 · MAE UM FICTICIA · 01/01/2007",
       "ANA PAULA DOS SANTOS FICTICIA20230000000004 · MAE DOIS FICTICIA · 05/09/2006"

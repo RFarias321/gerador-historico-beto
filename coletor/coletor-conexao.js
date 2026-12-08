@@ -6,12 +6,14 @@
    - Ficha de matrícula: o secretário abre a ficha (Imprimir Matrícula) e clica no favorito de novo.
    O resultado é um ZIP com uma pasta por aluno, no formato que o gerador aceita. */
 (async()=>{
-const VERSAO='1.4';
+const VERSAO='1.5';
 const TESTE=!!window.__COLETOR_TESTE;
 if(!/(^|\.)conexao\.educacao\.rj\.gov\.br$/i.test(location.hostname)&&!TESTE){alert('O Coletor só funciona dentro do Conexão Educação, depois do login.');return}
 if(window.__coletorAberto&&!/FichaConfirmacao\.aspx/i.test(location.pathname)){window.__coletorAberto.mostrar();return}
 const BASE='/ConexaoEducacao/Relatorio/';
 const PAUSA=TESTE?5:1500;
+/* até 3 alunos: pausa curta (mais rápido que uma pessoa clicando); lote maior: pausa de 1,5 s para não pesar no Conexão */
+let PAUSA_ATUAL=PAUSA;
 const ANO_ATUAL=new Date().getFullYear();
 let parar=false;
 const dorme=ms=>new Promise(r=>setTimeout(r,ms));
@@ -26,7 +28,7 @@ class SessaoExpirada extends Error{}
    camada 3: se o Conexão mandar para o login, a sessão expirou: para tudo, sem baixar página errada */
 async function pega(u,opt){const x=new URL(u,location.origin+BASE).href;if(!permitido(x))throw new Error('endereço fora dos relatórios (bloqueado por segurança)');
   let ultimo=null;
-  for(let t=0;t<3;t++){if(parar)throw new Error('parado');await dorme(PAUSA*(t?3*t:1));
+  for(let t=0;t<3;t++){if(parar)throw new Error('parado');await dorme(PAUSA_ATUAL*(t?3*t:1)+(t?1500*t:0));
     let r;try{r=await fetch(x,Object.assign({credentials:'include'},opt||{}))}catch(e){ultimo=new Error('sem resposta do Conexão (rede)');continue}
     if(r.redirected&&!permitido(r.url))throw new SessaoExpirada('a sessão do Conexão expirou');
     if(r.status===401||r.status===403)throw new SessaoExpirada('a sessão do Conexão expirou');
@@ -149,7 +151,7 @@ button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1.
 <h3>Matrículas (uma por linha)</h3><textarea id="mats" placeholder="20210000000001&#10;20220000000002"></textarea>
 <h3>Não sabe a matrícula? Busque pelo nome</h3><div class="row"><input id="nome" placeholder="Nome do aluno"><button id="buscar">Buscar</button></div><div class="res" id="res"></div>
 <label style="display:block;margin:10px 0 0;font-size:13px"><input type="checkbox" id="pdf"> também em PDF (mais lento e pesado; o gerador usa o Excel)</label>
-<button class="pri" id="coletar">Gerar as pastas</button><button id="parar" disabled>Parar</button><button id="zip">Baixar ZIP</button>
+<button class="pri" id="coletar">Gerar as pastas</button><button id="parar" disabled>Parar</button><br><button class="pri" id="salvar">Salvar as pastas no computador</button><button id="zip">Baixar em ZIP</button>
 <div class="est" id="est"><b id="est-t">Pronto para começar</b><span id="est-d">Cole as matrículas e clique em Gerar as pastas.</span><div class="barra"><i id="est-b"></i></div></div>
 <div class="log" id="log">Cole as matrículas e clique em Gerar as pastas. Cada aluno ganha uma pasta com as FIAs e as atas, em Excel e PDF.</div>
 <p class="nota">Ficha de matrícula (opcional): abra a ficha do aluno no Conexão (Imprimir Matrícula) e clique no favorito nessa página. · <a href="#" id="limpa">Apagar o que foi baixado</a></p></div>`;
@@ -174,6 +176,15 @@ $('buscar').onclick=async()=>{const n=norm($('nome').value);if(n.length<3){log('
 $('nome').onkeydown=e=>{if(e.key==='Enter')$('buscar').click()};
 $('parar').onclick=()=>{parar=true;log('Parando depois do pedido atual…')};
 $('limpa').onclick=async e=>{e.preventDefault();if(!confirm('Apagar tudo o que o Coletor baixou neste navegador?'))return;await apaga();cacheAta.clear();log('Apagado.')};
+/* salvar direto numa pasta do computador (Chrome e Edge): uma pasta por aluno, já descompactada */
+$('salvar').onclick=async()=>{const a=(await todos()).sort((x,y)=>x[0].localeCompare(y[0],'pt'));if(!a.length){estado('aviso','Nada para salvar','Primeiro clique em Gerar as pastas.');return}
+  if(!window.showDirectoryPicker){estado('aviso','Este navegador não salva pastas','Use "Baixar em ZIP", ou abra o Conexão no Chrome ou no Edge.');return}
+  let raiz;try{raiz=await window.showDirectoryPicker({id:'historicos',mode:'readwrite',startIn:'downloads'})}catch(e){estado('aviso','Nenhuma pasta escolhida','Clique de novo e escolha onde salvar (por exemplo, Downloads).');return}
+  estado('rodando','Salvando as pastas…','Gravando os arquivos na pasta que você escolheu.');let n=0,al=new Set();
+  try{for(const [cam,blob] of a){const partes=cam.split('/').slice(1);if(!partes.length)continue;let d=raiz;for(const p of partes.slice(0,-1)){d=await d.getDirectoryHandle(p,{create:true});al.add(p)}
+      const fh=await d.getFileHandle(partes.at(-1),{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();n++}
+    estado('ok',`${al.size} pasta(s) de aluno salva(s)`,`${n} arquivo(s) gravado(s) na pasta "${raiz.name}". Arraste as pastas no Gerador de Histórico. Depois clique em "Apagar o que foi baixado".`,100);log(`Salvo em "${raiz.name}": ${al.size} pasta(s), ${n} arquivo(s).`)}
+  catch(e){estado('erro','Não consegui salvar na pasta',(e.message||e)+'. Use "Baixar em ZIP".')}};
 /* camada 8: ZIP em partes de 10 alunos, para não travar o navegador com um arquivo enorme */
 $('zip').onclick=async()=>{const a=(await todos()).sort((x,y)=>x[0].localeCompare(y[0],'pt'));if(!a.length){log('Nada baixado ainda.');estado('aviso','Nada para baixar','Primeiro clique em Gerar as pastas.');return}
   estado('rodando','Montando o ZIP…','Aguarde: o navegador vai perguntar onde salvar ou baixar sozinho.');
@@ -191,6 +202,7 @@ $('coletar').onclick=async()=>{
   const F=feitos();const jaOk=mats.filter(m=>F[m]&&F[m].status==='ok'),fazer=mats.filter(m=>!(F[m]&&F[m].status==='ok'));
   if(!confirm(`${mats.length} matrícula(s) válida(s)`+(linhas.length-mats.length-invalidas.length>0?`, ${linhas.length-mats.length-invalidas.length} repetida(s) ignorada(s)`:'')+(invalidas.length?`\nIgnoradas por não parecerem matrícula: ${invalidas.slice(0,5).join(' | ')}${invalidas.length>5?'…':''}`:'')+(jaOk.length?`\n${jaOk.length} já foram coletadas antes e serão puladas.`:'')+`\n\nColetar ${fazer.length} aluno(s) agora?`))return;
   parar=false;$('coletar').disabled=true;$('parar').disabled=false;const pdf=$('pdf').checked;let sessao=null;
+  PAUSA_ATUAL=fazer.length<=3?(TESTE?5:300):PAUSA;
   inicio=Date.now();nTotal=fazer.length;nAtual=0;passo='';clearInterval(relogio);relogio=setInterval(()=>{if(nAtual)situacaoRodando()},1000);
   try{for(const [i,mat] of fazer.entries()){if(parar)break;const arqs=[],feito=[],falta=[];let nome=nomes.get(mat)||'',uaEscola=null,naAta=null;log(`(${i+1}/${fazer.length}) ${nome||mat}`);nAtual=i+1;alunoAtual=nome||'matrícula '+mat;passo='começando';situacaoRodando();
       try{
@@ -222,11 +234,11 @@ $('coletar').onclick=async()=>{
       ...lista.flatMap(([m,v])=>[`${v.nome||'(nome não encontrado)'} - ${m}`,...v.feito.map(x=>'  ok: '+x),...v.falta.map(x=>'  FALTA: '+x),'']),'Ficha de matrícula: abra a ficha de cada aluno no Conexão e clique no favorito (opcional).'];
     await guarda('Documentos historicos/LEIA-ME.txt',new Blob([leia.join('\r\n')],{type:'text/plain'}));
     log(`\nRESUMO: ${ok.length} completo(s), ${pend.length} com pendência`+(faltam.length?`, ${faltam.length} ainda não coletado(s)`:'')+'.');for(const [m,v] of pend)log(`  PENDENTE ${v.nome||m}: ${v.falta[0]}`);
-    if(!sessao&&!parar)log('Terminado. Clique em Baixar ZIP.');
+    if(!sessao&&!parar)log('Terminado. Clique em Salvar as pastas no computador.');
     clearInterval(relogio);
     if(sessao)estado('erro','A sessão do Conexão expirou',`Entre de novo no Conexão e clique em "Gerar as pastas": ele continua do aluno em que parou. ${ok.length} já coletado(s).`,(ok.length+pend.length)/Math.max(1,mats.length)*100);
     else if(parar)estado('aviso','Parado por você',`${ok.length+pend.length} de ${mats.length} aluno(s) coletado(s). Clique em "Gerar as pastas" para continuar.`,(ok.length+pend.length)/Math.max(1,mats.length)*100);
-    else if(pend.length)estado('aviso',`Terminou em ${seg()}: ${ok.length} completo(s), ${pend.length} com pendência`,'Veja abaixo o motivo de cada pendência. Depois clique em Baixar ZIP.',100);
-    else estado('ok',`Terminou em ${seg()}: ${ok.length} aluno(s) completo(s)`,'Agora clique em Baixar ZIP e arraste no Gerador de Histórico.',100)}
+    else if(pend.length)estado('aviso',`Terminou em ${seg()}: ${ok.length} completo(s), ${pend.length} com pendência`,'Veja abaixo o motivo de cada pendência. Depois clique em "Salvar as pastas no computador".',100);
+    else estado('ok',`Terminou em ${seg()}: ${ok.length} aluno(s) completo(s)`,'Agora clique em "Salvar as pastas no computador" e arraste no Gerador de Histórico.',100)}
   catch(e){clearInterval(relogio);log('Erro: '+e.message+'. O que já foi coletado está guardado; clique em "Gerar as pastas" para continuar.');estado('erro','Parou por um erro',e.message+'. O que já foi coletado está guardado: clique em "Gerar as pastas" para continuar.')}finally{clearInterval(relogio);$('coletar').disabled=false;$('parar').disabled=true}};
 })();

@@ -91,6 +91,11 @@ async function exportarTudo(){if(!READY)return;const btn=$('#dl-tudo');btn.disab
     z.file(`${pasta}/${base}.pdf`,await makePdf(sheet).arrayBuffer());z.file(`${pasta}/${base}.xlsx`,await (await makeXlsx(sheet)).arrayBuffer());z.file(`${pasta}/${base}.docx`,await (await makeDocx(sheet)).arrayBuffer());
     const usados=new Set();let n=0;
     for(const f of files){if(!f||f.example||!f.src||!f.src.buf)continue;let nm=String(f.name||'documento').replace(/[\\/:*?"<>|]+/g,'-');while(usados.has(nm))nm=nm.replace(/(\.[^.]+)?$/,' (2)$1');usados.add(nm);z.file(`${pasta}/Documentos do aluno/${nm}`,f.src.buf.slice(0));n++}
+    /* Chrome e Edge: grava a pasta direto, descompactada; senão (ou se a pessoa cancelar), baixa em ZIP */
+    if(window.showDirectoryPicker&&window.top===window.self&&!window.__SEM_PASTA){let raiz=null;try{raiz=await window.showDirectoryPicker({id:'historicos',mode:'readwrite',startIn:'downloads'})}catch(e){}
+      if(raiz){let n2=0;for(const [cam,ent] of Object.entries(z.files)){if(ent.dir)continue;const partes=cam.split('/');let d=raiz;for(const p of partes.slice(0,-1))d=await d.getDirectoryHandle(p,{create:true});
+          const w=await (await d.getFileHandle(partes.at(-1),{create:true})).createWritable();await w.write(await ent.async('blob'));await w.close();n2++}
+        logEmissao('Pasta do aluno (PDF, Word, Excel e documentos)');setStatus(`Pasta "${pasta}" salva em "${raiz.name}": histórico em PDF, Word e Excel e ${n} documento(s) em "Documentos do aluno". Tem dados pessoais: guarde em pasta restrita.`);return}}
     const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});await saveBlob(`${pasta}.zip`,blob);logEmissao('Pasta do aluno (PDF, Word, Excel e documentos)');
     setStatus(`Pasta do aluno salva: ${pasta}.zip, com o histórico em PDF, Word e Excel e ${n} documento(s) na subpasta "Documentos do aluno". Tem dados pessoais: guarde em pasta restrita.`)}
   catch(e){console.error(e);setStatus('Não foi possível montar a pasta: '+(e.message||e),true)}finally{btn.disabled=false}}
