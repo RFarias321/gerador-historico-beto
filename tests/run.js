@@ -216,7 +216,7 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
       const texto=[...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map(m=>m[1]).join(' ');
       const word={partes:Object.keys(d.files).filter(n=>!d.files[n].dir).sort(),linhas:(xml.match(/<w:tr>/g)||[]).length,temNome:texto.includes(state.aluno.nome),temTitulo:/HIST[ÓO]RICO ESCOLAR/.test(texto),temBrasao:!!d.file('word/media/brasao.png'),umaFolha:/w:pgSz w:w="11906" w:h="16838"/.test(xml)};
       let salvo=null;const keep=saveBlob;saveBlob=async(n,b)=>{salvo={n,b}};try{await exportarTudo()}finally{saveBlob=keep}
-      const z=await JSZip.loadAsync(salvo.b);const nomes=Object.keys(z.files).filter(n=>!z.files[n].dir).map(n=>n.replace(state.aluno.nome,'ALUNO').replace(/\d{9,}/,'MAT')).sort();
+      const z=await JSZip.loadAsync(salvo.b);const nomes=Object.keys(z.files).filter(n=>!z.files[n].dir).map(n=>n.replace(state.aluno.nome,'ALUNO').replace(/\d{9,}/,'MAT').replace(/Historico_(Regular|EJA)_[A-Za-z0-9_]+\./,'Historico_$1_NOME.')).sort();
       return {word,pasta:{arquivo:salvo.n.replace(state.aluno.nome,'ALUNO').replace(/\d{9,}/,'MAT'),conteudo:nomes}}});
     res.regras=await pg.evaluate(()=>{const t=(per,v)=>isDep({nota:String(v).replace('.',','),per},null);return {eja_9_5:t(2,9.5),eja_10:t(2,10),reg_tri_14_5:t(3,14.5),reg_tri_15:t(3,15),reg_bim_19_5:t(4,19.5),reg_bim_20:t(4,20)}});
   }finally{await browser.close().catch(()=>{})}
