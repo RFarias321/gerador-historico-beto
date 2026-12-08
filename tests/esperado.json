@@ -509,7 +509,19 @@
     "obs": [
       "2020 – Amparado pela Resolução SEEDUC/SUGEN nº 5.879/2020 publicada no D.O. de 14/10/2020.",
       "2021 – Amparado pela Resolução SEEDUC/SUGEN nº 5.595/2021 publicada no D.O. de 05/07/2021."
-    ]
+    ],
+    "avisosR2": 0,
+    "fiaSemDisciplinas": {
+      "status": "3º módulo · 2020 · sem disciplinas na ficha (PROMOVIDO, com amparo)",
+      "nome": "ALUNO NEJA FICTICIO DE TESTE",
+      "modulo3": "2020 PROMOV",
+      "obs": [
+        "2020 – Amparado pela Resolução SEEDUC/SUGEN nº 5.879/2020 publicada no D.O. de 14/10/2020."
+      ],
+      "fias": [
+        "fia 2"
+      ]
+    }
   },
   "numeroDaCelula": {
     "tresCasas": 92.547,

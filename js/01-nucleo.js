@@ -1003,7 +1003,17 @@ async function handleFiles(list){
         {const hist=isPdf?parseHistPdf(g.rows):parseHist(g.rows);if(hist){if(outroAluno(hist.info.nome))throw new Error(OUTRO_MSG(String(hist.info.nome).toUpperCase()));applyHist(hist);done.push('histórico importado ('+(hist.mode==='eja'?'EJA':'Regular')+', '+hist.subjects.length+' disciplinas)');continue}}
         const arf=parseArf(g.rows,isPdf);
         if(arf){entry.arf=arf;addDoc({role:'arf',sheet:g.sheet,ano:arf.ano,escola:arf.escola,serie:(String((arf.info||{}).serie||'').match(/\d/)||[''])[0]});done.push(`ata de resultados ${arf.ano||''} · ${arf.students.length} alunos`);continue}
-        const subs=parseTable(g.rows,isPdf);if(!subs)continue;
+        const subs=parseTable(g.rows,isPdf);
+        if(!subs){/* FIA sem disciplinas (2020/2021: promoção por resolução): vale o que a ficha diz — ano, situação e amparo */
+          const sit=findSit(g.rows);if(!sit||!g.rows.some(r=>r.toks.some(t=>/FICHAINDIVIDUAL/.test(N(t.t)))))continue;
+          const info=extractInfo(g.rows);if(outroAluno(info.nome))throw new Error(OUTRO_MSG(String(info.nome).toUpperCase()));
+          const ano=inferYear(info,{sheet:g.sheet,file:file.name},g.rows);let p=inferPeriod(info,{sheet:g.sheet,file:file.name},state.mode);if(p==null)p=nextFreePeriod(ano);
+          if(p==null||p>=state.periods.length)continue;
+          resetIfExample();fillAluno(info);const per=state.periods[p];
+          if(ano&&!per.ano)per.ano=String(ano);per.sit=sit;per.sitDoc=sit;{const am=amparoDe(g.rows);if(am)per.amparo=am}
+          {const e=cleanEscola(info.escola);if(e&&!periodHasData(p))per.escola=e}
+          addDoc({role:'fia',sheet:g.sheet,p,ano,escola:cleanEscola(info.escola)});
+          done.push(`${LABELS[state.mode][p]}${ano?' · '+ano:''} · sem disciplinas na ficha (${sit==="PROMOV"?"PROMOVIDO":sit}${per.amparo?', com amparo':''})`);continue}
         const info=extractInfo(g.rows);const ctx={sheet:g.sheet,file:file.name};
         if(outroAluno(info.nome))throw new Error(OUTRO_MSG(String(info.nome).toUpperCase()));
         const ano=inferYear(info,ctx,g.rows);
@@ -1098,6 +1108,7 @@ function applyArf(arf,stu){
   state.ataNotas=state.ataNotas||{};state.ataNotas[p]={ano:String(arf.ano||''),sit,notas:stu.notas.map(x=>({disc:x.disc,nota:x.nota}))};
   /* amparo escrito na ata (cabeçalho ou coluna "amparo legal") vai para as observações */
   {const am=fmtAmparo(stu.amparo||'')||arf.amparo;if(am&&!per.amparo)per.amparo=am}
+  if(sit&&(!per.sit||per.sit===sit))per.sitDoc=sit;
   if(arf.semNotas){if(!per.sit&&sit)per.sit=sit;if(arf.escola&&!per.escola)per.escola=arf.escola;return}
   if(periodHasData(p)){if(!per.sit&&sit)per.sit=sit;if(!per.freq&&stu.freq!=null)per.freq=fmtIn(stu.freq);return}
   const subs=stu.notas.map(x=>({name:x.disc,total:x.nota,media:x.nota!=null?x.nota/defaultPer():null}));
@@ -1180,7 +1191,7 @@ function applyFicha(res,p){
   if(res.freqGlobal!=null){const f=res.freqGlobal>1?res.freqGlobal:res.freqGlobal*100;per.freq=fmtIn(+f.toFixed(2))}
   else if(!per.freq){if(chs>0)per.freq=fmtIn(+((1-tf/chs)*100).toFixed(2));else if(fr.length)per.freq=fmtIn(+(fr.reduce((a,b)=>a+b,0)/fr.length*100).toFixed(2))}
   if(res.escola)per.escola=res.escola;
-  if(res.sit)per.sit=res.sit;else if(!per.sit)per.sit=deps.length?'APROV. C/DEP':'APROVADO';
+  if(res.sit){per.sit=res.sit;per.sitDoc=res.sit}else if(!per.sit)per.sit=deps.length?'APROV. C/DEP':'APROVADO';
   if(per.sit!=='APROV. C/DEP')deps=[];
   for(const d of deps)if(!state.deps.some(x=>x.ano===per.ano&&N(x.disc)===N(d.disc)))state.deps.push({ano:per.ano,disc:d.disc,nota:'',auto:p});
   state.subjects=state.subjects.filter(s=>s.g.some(g=>g.nota!==''||g.ch!==''));

@@ -213,7 +213,10 @@ async function main(){const browser=await pw[BROWSER].launch();const res={arquiv
       state=JSON.parse(keep);return {bimestres_1_4_6:a,segundaFichaMenor:b,terceiraFichaMaior:c}});
     res.nejaAntiga=await (async()=>{const x=await newPage(browser);await x.evaluate(()=>{state=blankState('eja');syncMode();state.aluno.nome='ALUNO NEJA FICTICIO DE TESTE';renderAll()});
       await x.setInputFiles('#file',['neja_2018_2_ata.xlsx','neja_2020_1_ata.xlsx','neja_2021_1_ata.xlsx'].map(fx));await idle(x);await x.waitForTimeout(800);
-      const r=await x.evaluate(()=>({matricula:state.aluno.matricula,modulos:state.periods.map(p=>[p.ano,p.sit].join(' ')),disciplinas:state.subjects.map(s=>s.name+': '+s.g.map(g=>g.nota||'-').join(' ')),obs:obsLines(state).map(l=>l.text)}));await x.close();return r})();
+      const r=await x.evaluate(()=>({matricula:state.aluno.matricula,modulos:state.periods.map(p=>[p.ano,p.sit].join(' ')),disciplinas:state.subjects.map(s=>s.name+': '+s.g.map(g=>g.nota||'-').join(' ')),obs:obsLines(state).map(l=>l.text),avisosR2:checksRegras(state).filter(c=>/R2/.test(c[1])).length}));
+      /* FIA de 2020 sem disciplinas, sozinha: vale o que a ficha diz */
+      const y=await newPage(browser);await y.evaluate(()=>{state=blankState('eja');syncMode();renderAll()});await y.setInputFiles('#file',[fx('neja_2020_1_fia.xlsx')]);await idle(y);await y.waitForTimeout(500);
+      r.fiaSemDisciplinas=await y.evaluate(()=>({status:files[0].status,nome:state.aluno.nome,modulo3:[state.periods[2].ano,state.periods[2].sit].join(' '),obs:obsLines(state).map(l=>l.text),fias:files[0].src.docs.map(d=>d.role+' '+d.p)}));await y.close();await x.close();return r})();
     res.numeroDaCelula=await pg.evaluate(()=>({tresCasas:numT({t:'92.547',raw:92.547}),milhar:num('1.234,5'),virgula:num('92,55'),texto:numT({t:'84,5'})}));
     res.wordEPasta=await pg.evaluate(async()=>{const s=buildSheet(state);const d=await JSZip.loadAsync(await makeDocx(s));const xml=await d.file('word/document.xml').async('string');
       const texto=[...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map(m=>m[1]).join(' ');

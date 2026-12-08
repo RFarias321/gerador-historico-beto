@@ -24,7 +24,8 @@ function regrasDoAluno(st){const r=new Set();st.periods.forEach((P,i)=>{if(!_tem
 /* avisos para o quadro "O que precisa da sua atenção" */
 function checksRegras(st){const out=[];const L=LABELS[st.mode];
   st.periods.forEach((P,i)=>{if(!_temDados(st,i))return;const y=_anoP(st,i),s=String(P.sit||'');if(!y||!s)return;
-    if((y===2020||y===2021)&&!/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
+    /* vale o que a FIA/ata diz: se o próprio documento traz esta situação, não avisa */
+    if((y===2020||y===2021)&&!/PROMOV/.test(s)&&P.sitDoc!==s)out.push(['w',`${L[i]} (${y}): a situação está "${s}". Pela regra R2, 2020 e 2021 são PROMOVIDO. Confira.`,'#places']);
     if(y>=2022&&/PROMOV/.test(s))out.push(['w',`${L[i]} (${y}): a situação está "PROMOVIDO". Pela regra R3, a partir de 2022 é APROVADO. Confira.`,'#places'])});
   if(typeof assinCadastros==='function'&&!assinAtiva()&&!(sig.sec.nome&&sig.dir.nome)&&assinCadastros().length)out.push(['w','Assinatura da escola: no item 6, clique em "Usar assinatura da escola" e digite a senha.','#assin-box']);
   if(typeof escConfigurada==='function'&&!escConfigurada())out.push(['w','Dados da escola vazios: no item 6, digite o código do censo da escola. Nome, endereço e município se preenchem sozinhos.','#es-censo']);

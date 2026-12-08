@@ -2,7 +2,8 @@
 
 - disciplinas numeradas por módulo (MATEMÁTICA II, LÍNGUA PORTUGUESA / LITERATURA IV);
 - ata de 2020 sem notas: só situação final e amparo legal (promoção por resolução);
-- ata de 2021 com o amparo escrito no cabeçalho.
+- ata de 2021 com o amparo escrito no cabeçalho;
+- FIA de 2020 sem quadro de disciplinas (só ano, PROMOVIDO e o amparo).
 Nomes e matrículas inventados. Uso: python3 -I tests/neja_antiga.py tests/fixtures
 """
 import sys, os, openpyxl
@@ -31,7 +32,23 @@ def ata(caminho, ano, serie, turma, discs, alunos, amparo_cab=None, sem_notas=Fa
             ws.cell(r + k, col, freq); ws.cell(r + k, col + 1, sit)
     wb.save(caminho)
 
+def fia_sem_disciplinas(caminho):
+    """FIA de 2020 como sai no Conexão quando o aluno foi promovido pela resolução: sem quadro de notas."""
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'FIA'
+    ws['G1'] = 'GOVERNO DO RIO DE JANEIRO'; ws['G2'] = 'SECRETARIA DE ESTADO DE EDUCAÇÃO'; ws['G3'] = 'FICHA INDIVIDUAL DO ALUNO HISTÓRICO'
+    ws['L5'] = 'SEXO: M'
+    ws['A6'] = 'NOME DO ALUNO : ALUNO NEJA FICTICIO DE TESTE'; ws['I6'] = 'DATA DE NASCIMENTO : 01/01/1990'; ws['M6'] = 'Nº:'
+    ws['A8'] = 'NATURAL: RIO DE JANEIRO - RJ'; ws['E8'] = 'PAI: PAI FICTICIO'; ws['I8'] = 'MÃE: MAE FICTICIA'
+    ws['B11'] = 'ESCOLA: 33999999 - CE ESCOLA FICTICIA'; ws['K11'] = 'ANO:2020'
+    ws['B12'] = 'CURSO: MÉDIO'; ws['E12'] = 'TURMA: NEJA-III03'; ws['G12'] = 'SÉRIE: 3'; ws['I12'] = 'TURNO: N'; ws['K12'] = 'PERÍODO: 1'
+    ws['B13'] = 'À VISTA DOS RESULTADOS OBTIDOS O(A) ALUNO(A) FOI CONSIDERADO(A): PROMOVIDO'
+    ws['B14'] = 'AMPARADO NA RESOLUÇÃO SEEDUC Nº 5.879/2020 D.O. 14/10/2020'
+    ws['D16'] = 'ASSINATURA DO SECRETÁRIO'; ws['G16'] = 'ASSINATURA DO DIRETOR'; ws['J16'] = 'ASSINATURA DO INSPETOR'
+    ws['B18'] = 'OBSERVAÇÕES:'
+    wb.save(caminho)
+
 d = sys.argv[1]
+fia_sem_disciplinas(os.path.join(d, 'neja_2020_1_fia.xlsx'))
 A = ('209900000000001', 'ALUNO NEJA FICTICIO DE TESTE')
 B = ('209900000000002', 'OUTRA PESSOA FICTICIA')
 ata(os.path.join(d, 'neja_2018_2_ata.xlsx'), 2018, 2, 'NEJA-II02',
