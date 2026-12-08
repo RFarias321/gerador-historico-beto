@@ -189,7 +189,7 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='cfg-exportar')
 const ASSIN_EMBUTIDAS=[{curto:'CE OSWALDO TEIXEIRA',censo:'33140049',cofre:{"app":"gerador-historico-beto","cifrado":"AES-GCM-256/PBKDF2-SHA256","iter":310000,"salt":"Ev8dTxfEzAeIOcFAwfvG7A==","iv":"AKjjDN4sBTvilod6","dados":"h+7C9P4+JLj8iIxDe+fo99N3bP4xahef3afs8m2Jm9vDqtRr/bf9Ajza7mv+dqu9LSzWhcZ15cn9gc4vLx6G2gIwCesblg+roYEHmziHdadqZDHDU1RZ5v3G+9Cx4Ed2+oWEKNTa0oA1bb45ANMY6hqY/kWLptdnoDb139bS6eWDKftY55PrjZOVN4JqbjYhGId/+sXfkWZdzqZCqYYEtgr+ghuma5OmCNubm1e8z1fH/gjKKJrEywI3wKR1GPehU6OXQNPg1RX0vyYOM9ve6CqiTtBzl3a9jbZKdFU3sai6DDrQ5dk68t8tSzN7m3dCzXyIgzMq03bd1yHbmrZ3dYT+iGnT0cruUpMAByiyb9TUkROs37wqtoBvJmobEzfEYpIHxCJQCv3xhX+GnYT06PK8YKAdYGkuLxH7I2MNub+dw4UYLepHlYtVBOHBLL0n+eCCnK/OmKDuTl5mPuAo//AOtgTUeakdtapatlCCIXrcihlpQbGLeekmaXxdTOGeA5Xsbp1w3aiZVWmDRob10/NgjqUuV2L5dXakh8CY+yjSMHCPFQbc5tv88abHPBH9MOdyq0dYo9cAB7svkBq4ubORzDWZ4awi1lGtSjwfuaS+ks6dp9qCr7L7XwBo5HIl7iVrW+WQNsjbXVzci5guHze5ViRoOv8w+DffzZTCP56IOY29pkB3odF2mEZcY8C1jQUu6aPPSiS/9BizuM4pNz34RYQYpYHmNvLPaUI="}}];
 const ASSIN_KEY='hist.assinaturas',ASSIN_SESS='hist.assin.sessao';
 function assinCadastros(){let a=[];try{a=JSON.parse(localStorage.getItem(ASSIN_KEY)||'[]')}catch(e){}const vistos=new Set(a.map(x=>x.censo||x.curto));
-  const todas=a.concat(ASSIN_EMBUTIDAS.filter(x=>!vistos.has(x.censo||x.curto)));const c=String(esc.censo||'');return c?todas.filter(x=>!x.censo||x.censo===c):todas}
+  const todas=a.concat(ASSIN_EMBUTIDAS.filter(x=>!vistos.has(x.censo||x.curto)));const c=String(esc.censo||'');const daEscola=c?todas.filter(x=>!x.censo||x.censo===c):todas;return daEscola.length?daEscola:todas}
 function assinAtiva(){try{return JSON.parse(sessionStorage.getItem(ASSIN_SESS)||'null')}catch(e){return null}}
 /* enquanto a assinatura estiver ativa, escola e assinaturas são lidas e gravadas só na sessão da aba */
 {const g=store.get,s=store.set;
@@ -209,7 +209,9 @@ function aplicarAssin(dados,curto){const a={curto,esc:Object.assign({},DEFAULT_E
 async function usarAssinatura(){const lista=assinCadastros();if(!lista.length){setStatus('Nenhuma assinatura cadastrada neste computador. Preencha o item 6 e clique em "Cadastrar com senha".',true);return}
   let c=lista[0];if(lista.length>1){const i=await askModal('<h3>Qual escola?</h3>',lista.map((x,i)=>({label:x.curto,value:i})).concat([{label:'Cancelar',value:null}]));if(i==null)return;c=lista[i]}
   let erro='';for(let t=0;t<3;t++){const s=await senhaModal('Assinatura de '+c.curto,'Digite a senha da escola. A assinatura fica nos documentos até você fechar esta aba.',erro);if(!s)return;
-    try{const d=JSON.parse(await decifrar(c.cofre,s));aplicarAssin(d,c.curto);setStatus(`Assinatura de ${c.curto} ativa até fechar esta aba.`);return}catch(e){erro='Senha errada. Tente de novo.'}}
+    let d=null;for(const tent of [...new Set([s,s.trim(),s.trim().toLowerCase()])]){try{d=JSON.parse(await decifrar(c.cofre,tent));break}catch(e){}}
+    if(d){aplicarAssin(d,c.curto);setStatus(`Assinatura de ${c.curto} ativa até fechar esta aba.`);return}
+    erro='Senha errada. Confira se digitou a senha certa da escola.'}
   setStatus('Senha errada: a assinatura não foi aberta.',true)}
 async function cadastrarAssinatura(){if(!esc.curto||!sig.sec.nome||!sig.dir.nome){setStatus('Preencha no item 6 os dados da escola e os nomes do secretário e do diretor antes de cadastrar.',true);return}
   const s=await pedirSenha(true);if(!s)return;const cofre=JSON.parse(await cifrar(JSON.stringify({v:1,esc,sig}),s));
